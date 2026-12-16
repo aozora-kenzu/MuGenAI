@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ## [1.0.2] - 2026-12-17
-WebView2 Performance settings in About, custom notification WAV, and audio fixes.
+WebView2 Performance settings, custom notification WAV, and audio fixes.
 
 ### Added
 - **WebView2 Performance** section in the **About** modal (`AboutWindow`, `WebView2ArgumentsBuilder`, `AppSettings`) with persistent toggles for **Disable GPU VSync**, **GPU raster & zero-copy**, **Disable DirectComposition**, **Reduced motion** (`Emulation.setEmulatedMedia` `prefers-reduced-motion: reduce` via CDP), and **Sleep inactive tab** (`TrySuspendAsync` with automatic `Resume` on activation), plus a one-click **Restart App** button when startup browser flags change.
