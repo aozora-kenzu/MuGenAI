@@ -24,6 +24,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     private readonly SettingsStore _settingsStore;
     private readonly LogHub _logHub;
+    private readonly bool _startupDisableGpuVsync;
+    private readonly bool _startupEnableGpuRasterZeroCopy;
+    private readonly bool _startupDisableDirectComposition;
     private CancellationTokenSource? _toastCts;
     private bool _disposed;
 
@@ -41,11 +44,20 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _checkUpdatesOnStartup = settings.CheckUpdatesOnStartup;
         _enableSoundNotifications = settings.EnableSoundNotifications;
         _enableToastNotifications = settings.EnableToastNotifications;
+        _disableGpuVsync = settings.DisableGpuVsync;
+        _enableGpuRasterZeroCopy = settings.EnableGpuRasterZeroCopy;
+        _disableDirectComposition = settings.DisableDirectComposition;
+        _reducedMotion = settings.ReducedMotion;
+        _sleepInactiveTab = settings.SleepInactiveTab;
+
+        _startupDisableGpuVsync = settings.DisableGpuVsync;
+        _startupEnableGpuRasterZeroCopy = settings.EnableGpuRasterZeroCopy;
+        _startupDisableDirectComposition = settings.DisableDirectComposition;
 
         var infoVer = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)
-            ?? "1.0.1";
+            ?? "1.0.2";
         var plusIdx = infoVer.IndexOf('+');
         AppVersion = plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
 
@@ -84,6 +96,11 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _checkUpdatesOnStartup;
     [ObservableProperty] private bool _enableSoundNotifications;
     [ObservableProperty] private bool _enableToastNotifications;
+    [ObservableProperty] private bool _disableGpuVsync;
+    [ObservableProperty] private bool _enableGpuRasterZeroCopy;
+    [ObservableProperty] private bool _disableDirectComposition;
+    [ObservableProperty] private bool _reducedMotion;
+    [ObservableProperty] private bool _sleepInactiveTab;
     [ObservableProperty] private bool _isWebView2Missing;
     [ObservableProperty] private string _webView2MissingMessage = "Microsoft Edge WebView2 Runtime is required to display Muse and Gemini.";
     [ObservableProperty] private string _statusText = "Ready.";
@@ -100,6 +117,14 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public Func<Task>? CheckForUpdatesHandler { get; set; }
     public Func<Task>? UpdateAndRestartHandler { get; set; }
+    public Action<bool>? ReducedMotionChangedHandler { get; set; }
+    public Action<bool>? SleepInactiveTabChangedHandler { get; set; }
+    public Action? RestartAppHandler { get; set; }
+
+    public bool RequiresPerformanceRestart =>
+        DisableGpuVsync != _startupDisableGpuVsync ||
+        EnableGpuRasterZeroCopy != _startupEnableGpuRasterZeroCopy ||
+        DisableDirectComposition != _startupDisableDirectComposition;
 
     public ServiceDefinition ActiveServiceDefinition => ServiceCatalog.Get(ActiveService);
     public bool IsMuseTabActive => !IsSplitView && ActiveService == ServiceId.Muse;
@@ -175,6 +200,43 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings.EnableToastNotifications = value;
         SaveSettings();
     }
+
+    partial void OnDisableGpuVsyncChanged(bool value)
+    {
+        Settings.DisableGpuVsync = value;
+        SaveSettings();
+        OnPropertyChanged(nameof(RequiresPerformanceRestart));
+    }
+
+    partial void OnEnableGpuRasterZeroCopyChanged(bool value)
+    {
+        Settings.EnableGpuRasterZeroCopy = value;
+        SaveSettings();
+        OnPropertyChanged(nameof(RequiresPerformanceRestart));
+    }
+
+    partial void OnDisableDirectCompositionChanged(bool value)
+    {
+        Settings.DisableDirectComposition = value;
+        SaveSettings();
+        OnPropertyChanged(nameof(RequiresPerformanceRestart));
+    }
+
+    partial void OnReducedMotionChanged(bool value)
+    {
+        Settings.ReducedMotion = value;
+        SaveSettings();
+        ReducedMotionChangedHandler?.Invoke(value);
+    }
+
+    partial void OnSleepInactiveTabChanged(bool value)
+    {
+        Settings.SleepInactiveTab = value;
+        SaveSettings();
+        SleepInactiveTabChangedHandler?.Invoke(value);
+    }
+
+    public void TriggerRestartApp() => RestartAppHandler?.Invoke();
 
     partial void OnToastLevelChanged(ToastLevel value)
     {

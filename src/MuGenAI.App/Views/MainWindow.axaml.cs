@@ -57,6 +57,10 @@ public sealed partial class MainWindow : Window
         _hostManager.HostRuntimeMissing += OnHostRuntimeMissing;
         _vm.LiveLogs.CollectionChanged += OnLiveLogsCollectionChanged;
 
+        _vm.ReducedMotionChangedHandler = enabled => _hostManager.ApplyAllReducedMotion(enabled);
+        _vm.SleepInactiveTabChangedHandler = enabled => _hostManager.SetAllSleepWhenHidden(enabled);
+        _vm.RestartAppHandler = RestartApplication;
+
         _windowStateService.AttachAndRestore(this);
 
         _trayService.Register(
@@ -81,6 +85,8 @@ public sealed partial class MainWindow : Window
         Opened += OnWindowOpened;
         Closing += OnWindowClosing;
         Closed += OnWindowClosed;
+        Activated += (_, _) => UpdateBackgroundMonitoring();
+        Deactivated += (_, _) => Dispatcher.UIThread.Post(UpdateBackgroundMonitoring, DispatcherPriority.Background);
         KeyDown += OnWindowKeyDown;
         Resized += (_, _) => _hostManager.RefreshAllBounds();
         PositionChanged += (_, _) => _hostManager.NotifyAllWindowMoved();
@@ -130,6 +136,43 @@ public sealed partial class MainWindow : Window
         });
     }
 
+    private void RestartApplication()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            var exePath = Environment.ProcessPath;
+            if (string.IsNullOrWhiteSpace(exePath) ||
+                !exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) ||
+                Path.GetFileName(exePath).Equals("dotnet.exe", StringComparison.OrdinalIgnoreCase))
+            {
+                _vm.ShowToast("Please restart MuGenAI manually to apply WebView2 flags.", ToastLevel.Info);
+                return;
+            }
+
+            try
+            {
+                _windowStateService.Save(this);
+                _vm.SaveSettings();
+                Program.SingleInstance?.ReleaseForRestart();
+
+                Process.Start(new ProcessStartInfo(exePath)
+                {
+                    WorkingDirectory = _vm.Paths.BaseDirectory,
+                    UseShellExecute = true
+                });
+
+                _vm.LogHub.Info("Restarting MuGenAI to apply WebView2 performance settings...");
+                _exiting = true;
+                Close();
+            }
+            catch (Exception ex)
+            {
+                _vm.LogHub.Error($"Failed to restart MuGenAI: {ex.Message}");
+                _vm.ShowToast($"Could not restart automatically: {ex.Message}", ToastLevel.Error);
+            }
+        });
+    }
+
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
         if (_vm.Settings.EnableGlobalHotkey)
@@ -154,6 +197,8 @@ public sealed partial class MainWindow : Window
 
         if (_vm.Settings.StartMinimized && _trayService.IsRegistered)
             Hide();
+
+        UpdateBackgroundMonitoring();
     }
 
     private async Task ActivateConfiguredBrowserAsync()
@@ -287,7 +332,23 @@ public sealed partial class MainWindow : Window
     private void OnWindowPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == WindowStateProperty)
+        {
             _hostManager.RefreshAllBounds();
+            UpdateBackgroundMonitoring();
+        }
+        else if (e.Property == IsVisibleProperty)
+        {
+            UpdateBackgroundMonitoring();
+        }
+    }
+
+    private void UpdateBackgroundMonitoring()
+    {
+        if (_cleanedUp)
+            return;
+
+        var isBackground = SoundNotificationService.IsApplicationInBackgroundOrTray(this, _hostManager.OwnsProcessId);
+        _hostManager.SetAllBackgroundMonitoring(isBackground);
     }
 
     private void ToggleMaximize() =>
@@ -340,14 +401,16 @@ public sealed partial class MainWindow : Window
                 this,
                 _vm.EnableSoundNotifications,
                 args.Kind,
-                $"[{args.ServiceId}] {args.Reason}");
+                $"[{args.ServiceId}] {args.Reason}",
+                _hostManager.OwnsProcessId);
 
             _toastService.NotifyIfBackground(
                 this,
                 _vm.EnableToastNotifications,
                 args.ServiceId,
                 args.Kind,
-                args.Reason);
+                args.Reason,
+                _hostManager.OwnsProcessId);
         });
     }
 

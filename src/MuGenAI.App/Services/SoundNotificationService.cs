@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
+using Avalonia.Platform;
 using MuGenAI.Core.Services;
 
 namespace MuGenAI.App.Services;
@@ -10,13 +11,14 @@ public enum NotificationSoundKind
     AttentionRequired
 }
 
-// Pemutar suara notifikasi portabel (zero-dependency via winmm.dll PlaySound + sintesis PCM WAV di memori).
+// Pemutar suara notifikasi portabel (zero-dependency via winmm.dll PlaySound + aset WAV tertanam di memori).
 // Suara HANYA diputar ketika MuGenAI berada di belakang aplikasi lain yang aktif (background) atau di System Tray.
 public sealed class SoundNotificationService : IDisposable
 {
     private const uint SndAsync = 0x0001;
     private const uint SndNoDefault = 0x0002;
     private const uint SndMemory = 0x0004;
+    private const string EmbeddedNotificationAssetUri = "avares://MuGenAI/Assets/mixkit-positive-notification-951.wav";
 
     private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(2.5);
 
@@ -26,13 +28,24 @@ public sealed class SoundNotificationService : IDisposable
 
     private GCHandle _completedHandle;
     private GCHandle _attentionHandle;
+    private bool _sharedHandle;
     private bool _disposed;
 
     public SoundNotificationService(LogHub? logHub = null)
     {
         _logHub = logHub;
 
-        // Bangun buffer WAV lembut sekali saja dan pin di memori untuk pemutaran SND_ASYNC yang aman.
+        // Muat aset WAV notifikasi tertanam sekali saja dan pin di memori untuk pemutaran SND_ASYNC yang aman.
+        var embeddedWav = TryLoadEmbeddedNotificationWav();
+        if (embeddedWav is not null)
+        {
+            _completedHandle = GCHandle.Alloc(embeddedWav, GCHandleType.Pinned);
+            _attentionHandle = _completedHandle;
+            _sharedHandle = true;
+            return;
+        }
+
+        // Fallback ke sintesis PCM WAV jika aset tertanam tidak tersedia.
         var completedWav = BuildChimeWav([(659.25, 110, 0.24), (880.00, 150, 0.22)], gapMs: 25);
         var attentionWav = BuildChimeWav([(587.33, 95, 0.26), (783.99, 95, 0.24), (587.33, 120, 0.22)], gapMs: 35);
 
@@ -40,27 +53,38 @@ public sealed class SoundNotificationService : IDisposable
         _attentionHandle = GCHandle.Alloc(attentionWav, GCHandleType.Pinned);
     }
 
-    public static bool IsApplicationInBackgroundOrTray(Window window)
+    public static bool IsApplicationInBackgroundOrTray(Window window, Func<uint, bool>? isOwnedProcess = null)
     {
         // 1. Tersembunyi di System Tray atau diminimize ke taskbar.
         if (!window.IsVisible || window.WindowState == WindowState.Minimized)
             return true;
 
-        // 2. Cek apakah jendela foreground Windows saat ini milik proses MuGenAI atau aplikasi lain.
+        // 2. Cek apakah jendela foreground Windows saat ini milik proses MuGenAI (atau proses anak WebView2/DevTools-nya).
         var fgHwnd = GetForegroundWindow();
         if (fgHwnd == IntPtr.Zero)
             return true;
 
         _ = GetWindowThreadProcessId(fgHwnd, out var foregroundPid);
-        return foregroundPid != (uint)Environment.ProcessId;
+        if (foregroundPid == (uint)Environment.ProcessId)
+            return false;
+
+        if (isOwnedProcess is not null && isOwnedProcess(foregroundPid))
+            return false;
+
+        return true;
     }
 
-    public bool NotifyIfBackground(Window window, bool enabled, NotificationSoundKind kind, string? reason = null)
+    public bool NotifyIfBackground(
+        Window window,
+        bool enabled,
+        NotificationSoundKind kind,
+        string? reason = null,
+        Func<uint, bool>? isOwnedProcess = null)
     {
         if (_disposed || !enabled)
             return false;
 
-        if (!IsApplicationInBackgroundOrTray(window))
+        if (!IsApplicationInBackgroundOrTray(window, isOwnedProcess))
             return false;
 
         lock (_sync)
@@ -109,8 +133,31 @@ public sealed class SoundNotificationService : IDisposable
 
         if (_completedHandle.IsAllocated)
             _completedHandle.Free();
-        if (_attentionHandle.IsAllocated)
+        if (!_sharedHandle && _attentionHandle.IsAllocated)
             _attentionHandle.Free();
+    }
+
+    private byte[]? TryLoadEmbeddedNotificationWav()
+    {
+        try
+        {
+            var uri = new Uri(EmbeddedNotificationAssetUri);
+            if (!AssetLoader.Exists(uri))
+                return null;
+
+            using var stream = AssetLoader.Open(uri);
+            using var ms = new MemoryStream();
+            stream.CopyTo(ms);
+            var bytes = ms.ToArray();
+            if (bytes.Length >= 44)
+                return bytes;
+        }
+        catch (Exception ex)
+        {
+            _logHub?.Warn($"[Sound] Failed to load embedded notification WAV; using fallback chime: {ex.Message}");
+        }
+
+        return null;
     }
 
     // Sintesis WAV 16-bit mono 22050 Hz dengan envelope fade-in/out agar suara halus tanpa bunyi klik.

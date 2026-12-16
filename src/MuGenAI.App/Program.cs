@@ -25,6 +25,7 @@ internal static class Program
         }
 
         SingleInstance = singleInstance;
+        ProcessPerformanceHelper.DisablePowerThrottling();
         try
         {
             BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
@@ -39,6 +40,13 @@ internal static class Program
     public static AppBuilder BuildAvaloniaApp() =>
         AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            .With(new Win32PlatformOptions
+            {
+                // Bebaskan GPU/DirectComposition sepenuhnya untuk WebView2 agar tidak terjadi konflik
+                // double-compositor antara ANGLE/WinUIComposition shell Avalonia dengan WebView2 pada iGPU.
+                RenderingMode = [Win32RenderingMode.Software],
+                CompositionMode = [Win32CompositionMode.RedirectionSurface]
+            })
             .LogToTrace();
 
     private static ServiceId? ParseRequestedServiceFromArgs(string[] args)

@@ -12,6 +12,11 @@ public sealed class AppSettings
     public bool CheckUpdatesOnStartup { get; set; } = true;
     public bool EnableSoundNotifications { get; set; } = true;
     public bool EnableToastNotifications { get; set; } = true;
+    public bool DisableGpuVsync { get; set; } = false;
+    public bool EnableGpuRasterZeroCopy { get; set; } = false;
+    public bool DisableDirectComposition { get; set; } = false;
+    public bool ReducedMotion { get; set; } = false;
+    public bool SleepInactiveTab { get; set; } = false;
     public double ZoomMuse { get; set; } = 1.0;
     public double ZoomGemini { get; set; } = 1.0;
 

@@ -49,10 +49,12 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             } catch {}
 
             // 2. Pantau transisi status AI bekerja -> selesai serta kemunculan dialog persetujuan di halaman.
-            // Pemindaian DOM dilewati saat halaman sedang fokus di depan (foreground) agar 0% overhead saat streaming.
+            // Timer polling HANYA aktif saat jendela MuGenAI benar-benar di background/tray (dikendalikan dari C#),
+            // sehingga 0% timer dan 0% pemindaian DOM berjalan saat pengguna aktif melihat streaming di foreground.
             let busySince = 0;
             let idleSince = 0;
             let lastAttentionAt = 0;
+            let bgTimer = null;
             const approvePattern = /^(allow|approve|confirm|grant|accept|permit|continue)$/i;
             const stopSelector = 'button[aria-label*="Stop" i], button[aria-label*="Hentikan" i], button[aria-label*="Cancel generat" i], [role="button"][aria-label*="Stop" i], [role="button"][aria-label*="Hentikan" i]';
 
@@ -92,13 +94,6 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
             const tick = () => {
                 try {
-                    // Saat pengguna aktif melihat/fokus di halaman ini, notifikasi background tidak diperlukan.
-                    if (document.hasFocus() && !document.hidden) {
-                        busySince = 0;
-                        idleSince = 0;
-                        return;
-                    }
-
                     const now = Date.now();
                     if (isPageBusy()) {
                         if (busySince === 0) busySince = now;
@@ -123,13 +118,28 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                 } catch {}
             };
 
-            setInterval(tick, 1500);
+            window.__mugenaiSetBackgroundMode = (isBackground) => {
+                if (isBackground) {
+                    if (bgTimer === null) {
+                        tick();
+                        bgTimer = setInterval(tick, 1500);
+                    }
+                } else {
+                    if (bgTimer !== null) {
+                        clearInterval(bgTimer);
+                        bgTimer = null;
+                    }
+                    busySince = 0;
+                    idleSince = 0;
+                }
+            };
         })();
         """;
 
     private readonly string _profileDirectory;
     private readonly string _downloadsDirectory;
     private readonly LogHub? _logHub;
+    private readonly AppSettings? _settings;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private readonly Dictionary<(string Host, CoreWebView2PermissionKind Kind), bool> _sessionMediaPermissions = new();
     private readonly Queue<DateTimeOffset> _recentAutoRecoveries = new();
@@ -137,9 +147,13 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     private CoreWebView2Environment? _environment;
     private CoreWebView2Controller? _controller;
     private NativeWindowHelper.HostWindowSubclass? _subclass;
+    private CancellationTokenSource? _suspendCts;
     private IntPtr _hwnd;
     private double _zoomFactor;
     private bool _hostVisible = true;
+    private bool _isBackgroundMonitoring;
+    private bool _reducedMotion;
+    private bool _sleepWhenHidden;
     private bool _pendingInitialize;
     private bool _disposed;
 
@@ -148,13 +162,17 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         string profileDirectory,
         string downloadsDirectory,
         LogHub? logHub = null,
-        double initialZoom = 1.0)
+        double initialZoom = 1.0,
+        AppSettings? settings = null)
     {
         Service = service;
         _profileDirectory = profileDirectory;
         _downloadsDirectory = downloadsDirectory;
         _logHub = logHub;
+        _settings = settings;
         _zoomFactor = Math.Clamp(initialZoom, 0.5, 2.0);
+        _reducedMotion = settings?.ReducedMotion ?? false;
+        _sleepWhenHidden = settings?.SleepInactiveTab ?? false;
         CurrentUrl = service.HomeUrl;
     }
 
@@ -164,6 +182,20 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     public double ZoomFactor => _zoomFactor;
     public bool IsBrowserReady { get; private set; }
     public bool IsInitializing { get; private set; }
+    public uint BrowserProcessId
+    {
+        get
+        {
+            try
+            {
+                return _controller?.CoreWebView2?.BrowserProcessId ?? 0;
+            }
+            catch
+            {
+                return 0;
+            }
+        }
+    }
 
     public event EventHandler<string>? UrlChanged;
     public event EventHandler<string>? StatusChanged;
@@ -237,12 +269,13 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             ReportStatus($"Starting WebView2 for {Service.DisplayName}...");
             if (_environment is null)
             {
-                var envOptions = new CoreWebView2EnvironmentOptions(
-                    additionalBrowserArguments: "--disable-background-timer-throttling --disable-backgrounding-occluded-windows");
+                var browserArgs = WebView2ArgumentsBuilder.BuildBrowserArguments(_settings);
+                var envOptions = new CoreWebView2EnvironmentOptions(additionalBrowserArguments: browserArgs);
                 _environment = await CoreWebView2Environment.CreateAsync(
                     browserExecutableFolder: null,
                     userDataFolder: _profileDirectory,
                     options: envOptions);
+                _logHub?.Info($"[{Service.DisplayName}] WebView2 args: {browserArgs}");
             }
 
             if (_disposed || _hwnd == IntPtr.Zero)
@@ -271,7 +304,13 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             core.NavigationCompleted += (_, e) =>
             {
                 if (e.IsSuccess)
+                {
                     ReportStatus($"{Service.DisplayName} loaded.", logToHub: false);
+                    if (_isBackgroundMonitoring)
+                        ApplyBackgroundMonitoringState();
+                    if (_reducedMotion)
+                        ApplyReducedMotionState();
+                }
                 else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                     ReportStatus($"{Service.DisplayName} navigation failed: {e.WebErrorStatus}", isWarning: true);
             };
@@ -284,6 +323,9 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             core.ProcessFailed += OnProcessFailed;
 
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ActivityObserverScript);
+
+            if (_reducedMotion)
+                ApplyReducedMotionState();
 
             core.Navigate(Service.HomeUrl);
             IsBrowserReady = true;
@@ -380,11 +422,20 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     {
         _hostVisible = visible;
         IsVisible = visible;
+
+        if (visible)
+        {
+            CancelPendingSuspend();
+            ResumeIfSuspended();
+        }
+
         if (_controller is not null)
         {
             _controller.IsVisible = visible;
             if (visible)
                 RefreshBounds();
+            else if (_sleepWhenHidden)
+                ScheduleSuspendIfHidden();
         }
     }
 
@@ -409,6 +460,154 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         catch
         {
             // Hindari exception jika controller sedang dalam proses teardown
+        }
+    }
+
+    public void SetBackgroundMonitoring(bool isBackground)
+    {
+        if (_isBackgroundMonitoring == isBackground)
+            return;
+
+        _isBackgroundMonitoring = isBackground;
+        ApplyBackgroundMonitoringState();
+    }
+
+    public void ApplyReducedMotion(bool enabled)
+    {
+        _reducedMotion = enabled;
+        ApplyReducedMotionState();
+    }
+
+    public void SetSleepWhenHidden(bool enabled)
+    {
+        _sleepWhenHidden = enabled;
+        if (!enabled)
+        {
+            CancelPendingSuspend();
+            ResumeIfSuspended();
+        }
+        else if (!_hostVisible)
+        {
+            ScheduleSuspendIfHidden(immediate: true);
+        }
+    }
+
+    private void ApplyReducedMotionState()
+    {
+        if (_controller is null || _disposed)
+            return;
+
+        try
+        {
+            var payload = WebView2ArgumentsBuilder.BuildReducedMotionCdpParameters(_reducedMotion);
+            _ = _controller.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia", payload);
+            _logHub?.Info($"[{Service.DisplayName}] Reduced motion {(_reducedMotion ? "enabled" : "disabled")} via CDP.");
+        }
+        catch (Exception ex)
+        {
+            _logHub?.Warn($"[{Service.DisplayName}] Failed to toggle reduced motion: {ex.Message}");
+        }
+    }
+
+    private void ScheduleSuspendIfHidden(bool immediate = false)
+    {
+        if (!IsBrowserReady || _controller is null || _disposed || _hostVisible || !_sleepWhenHidden)
+            return;
+
+        CancelPendingSuspend();
+        var cts = new CancellationTokenSource();
+        _suspendCts = cts;
+        var token = cts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (!immediate)
+                    await Task.Delay(1500, token).ConfigureAwait(false);
+
+                if (token.IsCancellationRequested || _disposed)
+                    return;
+
+                await Dispatcher.UIThread.InvokeAsync(async () =>
+                {
+                    if (token.IsCancellationRequested || _disposed || _hostVisible || !_sleepWhenHidden || _controller is null)
+                        return;
+
+                    try
+                    {
+                        var core = _controller.CoreWebView2;
+                        if (core.IsSuspended || _controller.IsVisible)
+                            return;
+
+                        var suspended = await core.TrySuspendAsync();
+                        if (suspended)
+                            _logHub?.Info($"[{Service.DisplayName}] Inactive tab suspended to save resources.");
+                    }
+                    catch (Exception ex)
+                    {
+                        _logHub?.Warn($"[{Service.DisplayName}] Could not suspend inactive tab: {ex.Message}");
+                    }
+                });
+            }
+            catch (OperationCanceledException)
+            {
+                // Tab kembali aktif sebelum waktu tunda selesai
+            }
+        }, token);
+    }
+
+    private void ResumeIfSuspended()
+    {
+        if (_controller is null || _disposed)
+            return;
+
+        try
+        {
+            var core = _controller.CoreWebView2;
+            if (core.IsSuspended)
+            {
+                core.Resume();
+                _logHub?.Info($"[{Service.DisplayName}] Resumed suspended tab.");
+            }
+        }
+        catch
+        {
+            // Abaikan error saat teardown controller
+        }
+    }
+
+    private void CancelPendingSuspend()
+    {
+        if (_suspendCts is null)
+            return;
+
+        try
+        {
+            _suspendCts.Cancel();
+        }
+        catch
+        {
+            // Abaikan
+        }
+        _suspendCts.Dispose();
+        _suspendCts = null;
+    }
+
+    private void ApplyBackgroundMonitoringState()
+    {
+        if (!IsBrowserReady || _controller is null || _disposed)
+            return;
+
+        var flag = _isBackgroundMonitoring ? "true" : "false";
+        try
+        {
+            _ = _controller.CoreWebView2.ExecuteScriptAsync(
+                $"window.__mugenaiSetBackgroundMode && window.__mugenaiSetBackgroundMode({flag});");
+        }
+        catch
+        {
+            // Abaikan jika controller sedang teardown atau navigasi belum siap
         }
     }
 
@@ -474,6 +673,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void CloseController()
     {
+        CancelPendingSuspend();
         if (_controller is not null)
         {
             try

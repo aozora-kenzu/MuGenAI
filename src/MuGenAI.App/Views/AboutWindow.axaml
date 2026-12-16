@@ -6,7 +6,7 @@
         x:DataType="vm:MainViewModel"
         Title="About MuGenAI"
         Icon="avares://MuGenAI/Assets/appicon.png"
-        Width="540"
+        Width="560"
         SizeToContent="Height"
         CanResize="False"
         ShowInTaskbar="False"
@@ -15,8 +15,8 @@
         ExtendClientAreaToDecorationsHint="True"
         Background="Transparent">
 
-  <Border Classes="gh-card" Padding="20" Background="{StaticResource BgPanelBrush}">
-    <StackPanel Spacing="14">
+  <Border Classes="gh-card" Padding="18" Background="{StaticResource BgPanelBrush}">
+    <StackPanel Spacing="12">
 
       <!-- Header: App Icon + Name + Version Badge + Tagline -->
       <Grid ColumnDefinitions="Auto,*,Auto" PointerPressed="OnHeaderPointerPressed">
@@ -76,6 +76,57 @@
             <CheckBox Content="Background / tray sound alerts" IsChecked="{Binding EnableSoundNotifications}" />
             <CheckBox Content="Windows toast notifications" IsChecked="{Binding EnableToastNotifications}" />
           </WrapPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- Kartu WebView2 Performance -->
+      <Border Classes="gh-subcard" Padding="12">
+        <StackPanel Spacing="8">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Text="WebView2 Performance" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{StaticResource TextPrimaryBrush}" />
+              <TextBlock Text="Tune frame pacing, animations, and inactive tab memory." FontSize="11"
+                         Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+            </StackPanel>
+
+            <Button Grid.Column="1" Classes="btn btn-primary" Content="Restart App"
+                    IsVisible="{Binding RequiresPerformanceRestart}"
+                    VerticalAlignment="Center"
+                    Click="OnRestartAppClick"
+                    ToolTip.Tip="Save settings and restart MuGenAI to apply startup WebView2 flags" />
+          </Grid>
+
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+            <CheckBox Grid.Row="0" Grid.Column="0"
+                      Content="Disable GPU VSync (fix 30fps lock)"
+                      IsChecked="{Binding DisableGpuVsync}"
+                      ToolTip.Tip="Adds --disable-gpu-vsync to prevent 60Hz -> 30fps half-rate VSync lock on embedded WebView2 (restart required)." />
+            <CheckBox Grid.Row="0" Grid.Column="1"
+                      Content="GPU raster &amp; zero-copy"
+                      IsChecked="{Binding EnableGpuRasterZeroCopy}"
+                      ToolTip.Tip="Adds --enable-gpu-rasterization --enable-zero-copy for faster GPU texture transfers (restart required)." />
+
+            <CheckBox Grid.Row="1" Grid.Column="0"
+                      Content="Disable DirectComposition"
+                      IsChecked="{Binding DisableDirectComposition}"
+                      ToolTip.Tip="Adds --disable-direct-composition as a compatibility fallback if DWM composition stutters on iGPU (restart required)." />
+            <CheckBox Grid.Row="1" Grid.Column="1"
+                      Content="Reduced motion (instant)"
+                      IsChecked="{Binding ReducedMotion}"
+                      ToolTip.Tip="Sends prefers-reduced-motion: reduce via CDP to lighten Thinking/streaming animations immediately." />
+
+            <CheckBox Grid.Row="2" Grid.Column="0"
+                      Content="Sleep inactive tab (instant)"
+                      IsChecked="{Binding SleepInactiveTab}"
+                      ToolTip.Tip="Suspends the hidden Muse or Gemini tab via WebView2 TrySuspendAsync to save CPU &amp; RAM (non-Split mode)." />
+            <TextBlock Grid.Row="2" Grid.Column="1"
+                       IsVisible="{Binding RequiresPerformanceRestart}"
+                       Text="Restart required for flag changes."
+                       FontSize="10.5"
+                       Foreground="{StaticResource AccentYellowBrush}"
+                       VerticalAlignment="Center" />
+          </Grid>
         </StackPanel>
       </Border>
 

@@ -30,6 +30,12 @@ public sealed partial class AboutWindow : Window
     private async void OnUpdateAndRestartClick(object? sender, RoutedEventArgs e) =>
         await _vm.TriggerUpdateAndRestartAsync();
 
+    private void OnRestartAppClick(object? sender, RoutedEventArgs e)
+    {
+        Close();
+        _vm.TriggerRestartApp();
+    }
+
     private void OnEmailClick(object? sender, RoutedEventArgs e) => OpenExternal(_vm.EmailUrl);
     private void OnWebsiteClick(object? sender, RoutedEventArgs e) => OpenExternal(_vm.WebsiteUrl);
     private void OnTelegramClick(object? sender, RoutedEventArgs e) => OpenExternal(_vm.TelegramUrl);

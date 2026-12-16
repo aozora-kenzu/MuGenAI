@@ -22,7 +22,7 @@ public sealed class BrowserHostManager : IDisposable
         {
             var profileDir = _paths.GetProfileDirectory(service.ProfileFolderName);
             var initialZoom = settings?.GetZoom(service.Id) ?? 1.0;
-            var host = new WebView2Host(service, profileDir, _paths.DownloadsDirectory, _logHub, initialZoom);
+            var host = new WebView2Host(service, profileDir, _paths.DownloadsDirectory, _logHub, initialZoom, settings);
             host.UrlChanged += (_, url) => HostUrlChanged?.Invoke(this, (service.Id, url));
             host.StatusChanged += (_, message) => HostStatusChanged?.Invoke(this, (service.Id, message));
             host.DownloadCompleted += (_, message) => HostDownloadCompleted?.Invoke(this, (service.Id, message));
@@ -76,6 +76,47 @@ public sealed class BrowserHostManager : IDisposable
 
         foreach (var host in _hosts.Values)
             host.NotifyWindowMoved();
+    }
+
+    public void SetAllBackgroundMonitoring(bool isBackground)
+    {
+        if (_disposed)
+            return;
+
+        foreach (var host in _hosts.Values)
+            host.SetBackgroundMonitoring(isBackground);
+    }
+
+    public void ApplyAllReducedMotion(bool enabled)
+    {
+        if (_disposed)
+            return;
+
+        foreach (var host in _hosts.Values)
+            host.ApplyReducedMotion(enabled);
+    }
+
+    public void SetAllSleepWhenHidden(bool enabled)
+    {
+        if (_disposed)
+            return;
+
+        foreach (var host in _hosts.Values)
+            host.SetSleepWhenHidden(enabled);
+    }
+
+    public bool OwnsProcessId(uint processId)
+    {
+        if (_disposed || processId == 0)
+            return false;
+
+        foreach (var host in _hosts.Values)
+        {
+            if (host.BrowserProcessId == processId)
+                return true;
+        }
+
+        return false;
     }
 
     public void Dispose()

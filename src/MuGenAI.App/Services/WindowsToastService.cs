@@ -60,12 +60,13 @@ public sealed class WindowsToastService : IDisposable
         bool enabled,
         ServiceId serviceId,
         NotificationSoundKind kind,
-        string reason)
+        string reason,
+        Func<uint, bool>? isOwnedProcess = null)
     {
         if (_disposed || !enabled || !_available)
             return false;
 
-        if (!SoundNotificationService.IsApplicationInBackgroundOrTray(window))
+        if (!SoundNotificationService.IsApplicationInBackgroundOrTray(window, isOwnedProcess))
             return false;
 
         lock (_sync)

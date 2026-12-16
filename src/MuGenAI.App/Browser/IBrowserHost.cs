@@ -13,6 +13,7 @@ public interface IBrowserHost : IDisposable
     double ZoomFactor { get; }
     bool IsBrowserReady { get; }
     bool IsInitializing { get; }
+    uint BrowserProcessId { get; }
 
     event EventHandler<string>? UrlChanged;
     event EventHandler<string>? StatusChanged;
@@ -30,6 +31,9 @@ public interface IBrowserHost : IDisposable
     void SetHostVisible(bool visible);
     void RefreshBounds();
     void NotifyWindowMoved();
+    void SetBackgroundMonitoring(bool isBackground);
+    void ApplyReducedMotion(bool enabled);
+    void SetSleepWhenHidden(bool enabled);
     Task<bool> ClearCacheAsync();
     Task<bool> ClearSessionAsync();
 }

@@ -76,6 +76,33 @@ public sealed class Stage3ShellCoreTests : IDisposable
         Assert.False(ShortcutKeyMapper.TryMapCtrlShortcut(0x43, true, false, false, out _)); // Ctrl+C
     }
 
+    [Fact]
+    public void WebView2ArgumentsBuilder_AppliesPerformanceFlagsAndReducedMotionCdp()
+    {
+        var defaultArgs = WebView2ArgumentsBuilder.BuildBrowserArguments(new AppSettings());
+        Assert.Contains("--disable-background-timer-throttling", defaultArgs);
+        Assert.Contains("--disable-renderer-backgrounding", defaultArgs);
+        Assert.Contains("--disable-features=CalculateNativeWinOcclusion", defaultArgs);
+        Assert.DoesNotContain("--disable-gpu-vsync", defaultArgs);
+        Assert.DoesNotContain("--enable-zero-copy", defaultArgs);
+        Assert.DoesNotContain("--disable-direct-composition", defaultArgs);
+
+        var tuned = new AppSettings
+        {
+            DisableGpuVsync = true,
+            EnableGpuRasterZeroCopy = true,
+            DisableDirectComposition = true
+        };
+        var tunedArgs = WebView2ArgumentsBuilder.BuildBrowserArguments(tuned);
+        Assert.Contains("--disable-gpu-vsync", tunedArgs);
+        Assert.Contains("--enable-gpu-rasterization", tunedArgs);
+        Assert.Contains("--enable-zero-copy", tunedArgs);
+        Assert.Contains("--disable-direct-composition", tunedArgs);
+
+        Assert.Contains("\"prefers-reduced-motion\",\"value\":\"reduce\"", WebView2ArgumentsBuilder.BuildReducedMotionCdpParameters(true));
+        Assert.Equal("{\"features\":[]}", WebView2ArgumentsBuilder.BuildReducedMotionCdpParameters(false));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))
