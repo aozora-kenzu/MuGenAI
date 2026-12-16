@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Platform;
@@ -48,48 +49,56 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             } catch {}
 
             // 2. Pantau transisi status AI bekerja -> selesai serta kemunculan dialog persetujuan di halaman.
+            // Pemindaian DOM dilewati saat halaman sedang fokus di depan (foreground) agar 0% overhead saat streaming.
             let busySince = 0;
             let idleSince = 0;
             let lastAttentionAt = 0;
-            const stopPattern = /\b(stop|cancel\s+generat|stop\s+respond|stop\s+generat)/i;
             const approvePattern = /^(allow|approve|confirm|grant|accept|permit|continue)$/i;
+            const stopSelector = 'button[aria-label*="Stop" i], button[aria-label*="Hentikan" i], button[aria-label*="Cancel generat" i], [role="button"][aria-label*="Stop" i], [role="button"][aria-label*="Hentikan" i]';
 
             const isVisible = (el) => {
-                if (!el || !el.getBoundingClientRect) return false;
-                const r = el.getBoundingClientRect();
-                return r.width > 0 && r.height > 0;
+                if (!el) return false;
+                if (typeof el.checkVisibility === 'function') {
+                    return el.checkVisibility();
+                }
+                return el.offsetParent !== null || window.getComputedStyle(el).position === 'fixed';
             };
 
             const isPageBusy = () => {
-                if (document.querySelector('[aria-busy="true"]')) return true;
-                const buttons = document.querySelectorAll('button,[role="button"]');
-                for (let i = 0; i < buttons.length; i++) {
-                    const btn = buttons[i];
-                    if (!isVisible(btn)) continue;
-                    const label = (btn.getAttribute('aria-label') || btn.textContent || '').trim();
-                    if (label.length > 0 && label.length <= 40 && stopPattern.test(label)) {
-                        return true;
-                    }
-                }
-                return false;
+                const busyEl = document.querySelector('[aria-busy="true"]');
+                if (busyEl && isVisible(busyEl)) return true;
+
+                const stopBtn = document.querySelector(stopSelector);
+                return isVisible(stopBtn);
             };
 
             const hasApprovalDialog = () => {
                 const dialogs = document.querySelectorAll('[role="dialog"],[role="alertdialog"]');
                 for (let d = 0; d < dialogs.length; d++) {
                     const dlg = dialogs[d];
-                    if (!isVisible(dlg)) continue;
                     const btns = dlg.querySelectorAll('button,[role="button"]');
+                    let matched = false;
                     for (let b = 0; b < btns.length; b++) {
                         const text = (btns[b].textContent || btns[b].getAttribute('aria-label') || '').trim();
-                        if (approvePattern.test(text)) return true;
+                        if (text.length > 0 && text.length <= 32 && approvePattern.test(text)) {
+                            matched = true;
+                            break;
+                        }
                     }
+                    if (matched && isVisible(dlg)) return true;
                 }
                 return false;
             };
 
             const tick = () => {
                 try {
+                    // Saat pengguna aktif melihat/fokus di halaman ini, notifikasi background tidak diperlukan.
+                    if (document.hasFocus() && !document.hidden) {
+                        busySince = 0;
+                        idleSince = 0;
+                        return;
+                    }
+
                     const now = Date.now();
                     if (isPageBusy()) {
                         if (busySince === 0) busySince = now;
@@ -101,7 +110,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                             const busyDuration = idleSince - busySince;
                             busySince = 0;
                             idleSince = 0;
-                            if (busyDuration >= 1500) {
+                            if (busyDuration >= 1200) {
                                 postEvent('task_completed', 'response_finished');
                             }
                         }
@@ -114,7 +123,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                 } catch {}
             };
 
-            setInterval(tick, 1000);
+            setInterval(tick, 1500);
         })();
         """;
 
@@ -123,6 +132,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     private readonly LogHub? _logHub;
     private readonly SemaphoreSlim _initLock = new(1, 1);
     private readonly Dictionary<(string Host, CoreWebView2PermissionKind Kind), bool> _sessionMediaPermissions = new();
+    private readonly Queue<DateTimeOffset> _recentAutoRecoveries = new();
 
     private CoreWebView2Environment? _environment;
     private CoreWebView2Controller? _controller;
@@ -159,6 +169,8 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     public event EventHandler<string>? StatusChanged;
     public event EventHandler<string>? DownloadCompleted;
     public event EventHandler<(NotificationSoundKind Kind, string Reason)>? NotificationRequested;
+    public event EventHandler<AppShortcutAction>? ShortcutPressed;
+    public event EventHandler<string>? RuntimeMissing;
 
     protected override IPlatformHandle CreateNativeControlCore(IPlatformHandle parent)
     {
@@ -223,15 +235,22 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             Directory.CreateDirectory(_downloadsDirectory);
 
             ReportStatus($"Starting WebView2 for {Service.DisplayName}...");
-            _environment ??= await CoreWebView2Environment.CreateAsync(
-                browserExecutableFolder: null,
-                userDataFolder: _profileDirectory);
+            if (_environment is null)
+            {
+                var envOptions = new CoreWebView2EnvironmentOptions(
+                    additionalBrowserArguments: "--disable-background-timer-throttling --disable-backgrounding-occluded-windows");
+                _environment = await CoreWebView2Environment.CreateAsync(
+                    browserExecutableFolder: null,
+                    userDataFolder: _profileDirectory,
+                    options: envOptions);
+            }
 
             if (_disposed || _hwnd == IntPtr.Zero)
                 return false;
 
             _controller = await _environment.CreateCoreWebView2ControllerAsync(_hwnd);
             _controller.DefaultBackgroundColor = NativeWindowHelper.WebViewDarkBackground;
+            _controller.AcceleratorKeyPressed += OnAcceleratorKeyPressed;
             var core = _controller.CoreWebView2;
 
             core.Settings.IsStatusBarEnabled = false;
@@ -257,12 +276,12 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                     ReportStatus($"{Service.DisplayName} navigation failed: {e.WebErrorStatus}", isWarning: true);
             };
             core.NewWindowRequested += OnNewWindowRequested;
+            core.LaunchingExternalUriScheme += OnLaunchingExternalUriScheme;
             core.PermissionRequested += OnPermissionRequested;
             core.DownloadStarting += OnDownloadStarting;
             core.WebMessageReceived += OnWebMessageReceived;
             core.NotificationReceived += OnWebNotificationReceived;
-            core.ProcessFailed += (_, e) =>
-                ReportStatus($"{Service.DisplayName} browser process failed: {e.ProcessFailedKind}", isError: true);
+            core.ProcessFailed += OnProcessFailed;
 
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ActivityObserverScript);
 
@@ -272,6 +291,16 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             _logHub?.Info($"[{Service.DisplayName}] WebView2 initialized with isolated profile.");
             Dispatcher.UIThread.Post(SyncBounds, DispatcherPriority.Background);
             return true;
+        }
+        catch (WebView2RuntimeNotFoundException)
+        {
+            IsBrowserReady = false;
+            _environment = null;
+            CloseController();
+            const string missingMsg = "Microsoft Edge WebView2 Runtime is not installed on this Windows system.";
+            ReportStatus(missingMsg, isError: true);
+            RuntimeMissing?.Invoke(this, missingMsg);
+            return false;
         }
         catch (Exception ex)
         {
@@ -290,24 +319,42 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     public void NavigateHome()
     {
-        if (!IsBrowserReady)
+        if (!IsBrowserReady || _controller is null)
         {
             _ = EnsureInitializedAsync();
             return;
         }
 
-        _controller?.CoreWebView2.Navigate(Service.HomeUrl);
+        try
+        {
+            _controller.CoreWebView2.Navigate(Service.HomeUrl);
+        }
+        catch
+        {
+            CloseController();
+            _environment = null;
+            _ = EnsureInitializedAsync();
+        }
     }
 
     public void Reload()
     {
-        if (!IsBrowserReady)
+        if (!IsBrowserReady || _controller is null)
         {
             _ = EnsureInitializedAsync();
             return;
         }
 
-        _controller?.CoreWebView2.Reload();
+        try
+        {
+            _controller.CoreWebView2.Reload();
+        }
+        catch
+        {
+            CloseController();
+            _environment = null;
+            _ = EnsureInitializedAsync();
+        }
     }
 
     public void GoBack()
@@ -348,7 +395,21 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
         SyncBounds();
         Dispatcher.UIThread.Post(SyncBounds, DispatcherPriority.Render);
-        Dispatcher.UIThread.Post(SyncBounds, DispatcherPriority.Background);
+    }
+
+    public void NotifyWindowMoved()
+    {
+        if (_controller is null || _disposed || _hwnd == IntPtr.Zero || !_hostVisible)
+            return;
+
+        try
+        {
+            _controller.NotifyParentWindowPositionChanged();
+        }
+        catch
+        {
+            // Hindari exception jika controller sedang dalam proses teardown
+        }
     }
 
     public async Task<bool> ClearCacheAsync()
@@ -442,14 +503,22 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                 return;
             }
 
+            var stateChanged = false;
             var bounds = NativeWindowHelper.GetPhysicalBounds(_hwnd, this);
             if (_controller.Bounds != bounds)
+            {
                 _controller.Bounds = bounds;
+                stateChanged = true;
+            }
 
             if (!_controller.IsVisible)
+            {
                 _controller.IsVisible = true;
+                stateChanged = true;
+            }
 
-            _controller.NotifyParentWindowPositionChanged();
+            if (stateChanged)
+                _controller.NotifyParentWindowPositionChanged();
         }
         catch
         {
@@ -675,6 +744,84 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         ReportStatus($"Downloading {fileName}...");
     }
 
+    private void OnAcceleratorKeyPressed(object? sender, CoreWebView2AcceleratorKeyPressedEventArgs e)
+    {
+        if (e.KeyEventKind is not (CoreWebView2KeyEventKind.KeyDown or CoreWebView2KeyEventKind.SystemKeyDown))
+            return;
+
+        var isCtrl = (GetKeyState(VkControl) & 0x8000) != 0;
+        var isAlt = (GetKeyState(VkMenu) & 0x8000) != 0;
+        var isShift = (GetKeyState(VkShift) & 0x8000) != 0;
+
+        if (ShortcutKeyMapper.TryMapCtrlShortcut(e.VirtualKey, isCtrl, isAlt, isShift, out var action))
+        {
+            e.Handled = true;
+            Dispatcher.UIThread.Post(() => ShortcutPressed?.Invoke(this, action));
+        }
+    }
+
+    private void OnLaunchingExternalUriScheme(object? sender, CoreWebView2LaunchingExternalUriSchemeEventArgs e)
+    {
+        e.Cancel = true;
+
+        if (e.IsUserInitiated &&
+            Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) &&
+            ServicePolicyHelper.IsAllowedExternalUriScheme(uri))
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                ReportStatus($"Opened external {uri.Scheme} link in default app.");
+            }
+            catch (Exception ex)
+            {
+                ReportStatus($"Failed to open external {uri.Scheme} link: {ex.Message}", isError: true);
+            }
+            return;
+        }
+
+        ReportStatus($"Blocked external URI scheme: {e.Uri}", isWarning: true);
+    }
+
+    private void OnProcessFailed(object? sender, CoreWebView2ProcessFailedEventArgs e)
+    {
+        ReportStatus($"{Service.DisplayName} browser process failed: {e.ProcessFailedKind}", isError: true);
+
+        if (_disposed)
+            return;
+
+        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+        {
+            CloseController();
+            _environment = null;
+
+            var now = DateTimeOffset.UtcNow;
+            while (_recentAutoRecoveries.Count > 0 && now - _recentAutoRecoveries.Peek() > TimeSpan.FromSeconds(30))
+                _recentAutoRecoveries.Dequeue();
+
+            if (_recentAutoRecoveries.Count < 2)
+            {
+                _recentAutoRecoveries.Enqueue(now);
+                ReportStatus($"Recovering {Service.DisplayName} WebView2 process...", isWarning: true);
+                Dispatcher.UIThread.Post(() => _ = EnsureInitializedAsync());
+            }
+            else
+            {
+                ReportStatus($"{Service.DisplayName} WebView2 stopped unexpectedly. Click Reload or Home to restart.", isError: true);
+            }
+            return;
+        }
+
+        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (!_disposed)
+                    Reload();
+            });
+        }
+    }
+
     private void ReportStatus(string message, bool isWarning = false, bool isError = false, bool logToHub = true)
     {
         if (logToHub)
@@ -689,4 +836,11 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
         StatusChanged?.Invoke(this, message);
     }
+
+    private const int VkShift = 0x10;
+    private const int VkControl = 0x11;
+    private const int VkMenu = 0x12;
+
+    [DllImport("user32.dll")]
+    private static extern short GetKeyState(int nVirtKey);
 }

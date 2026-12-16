@@ -48,6 +48,34 @@ public sealed class Stage3ShellCoreTests : IDisposable
         Assert.Single(hub.GetSnapshot());
     }
 
+    [Fact]
+    public void ShortcutKeyMapper_MapsCtrlShortcutsAndIgnoresOtherModifiers()
+    {
+        Assert.True(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.Vk1, true, false, false, out var a1));
+        Assert.Equal(AppShortcutAction.SelectMuse, a1);
+
+        Assert.True(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.Vk2, true, false, false, out var a2));
+        Assert.Equal(AppShortcutAction.SelectGemini, a2);
+
+        Assert.True(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.Vk3, true, false, false, out var a3));
+        Assert.Equal(AppShortcutAction.ToggleSplit, a3);
+
+        Assert.True(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.VkR, true, false, false, out var ar));
+        Assert.Equal(AppShortcutAction.Reload, ar);
+
+        Assert.True(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.VkL, true, false, false, out var al));
+        Assert.Equal(AppShortcutAction.ToggleLiveLogs, al);
+
+        Assert.True(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.VkQ, true, false, false, out var aq));
+        Assert.Equal(AppShortcutAction.Exit, aq);
+
+        // Jangan cegat jika tanpa Ctrl, atau memakai Shift/Alt (mis. AltGr / Ctrl+Shift+R).
+        Assert.False(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.VkL, false, false, false, out _));
+        Assert.False(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.VkR, true, false, true, out _));
+        Assert.False(ShortcutKeyMapper.TryMapCtrlShortcut(ShortcutKeyMapper.Vk1, true, true, false, out _));
+        Assert.False(ShortcutKeyMapper.TryMapCtrlShortcut(0x43, true, false, false, out _)); // Ctrl+C
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

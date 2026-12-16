@@ -2,7 +2,7 @@ using MuGenAI.Core.Models;
 
 namespace MuGenAI.Core.Services;
 
-// Kebijakan navigasi eksternal, popup OAuth, dan izin perangkat (kamera/mikrofon) per layanan.
+// Kebijakan navigasi eksternal, popup OAuth, skema URI eksternal, dan izin perangkat (kamera/mikrofon) per layanan.
 public static class ServicePolicyHelper
 {
     private static readonly string[] SharedOAuthHosts =
@@ -16,6 +16,12 @@ public static class ServicePolicyHelper
         "www.facebook.com",
         "www.instagram.com",
         "ogs.google.com"
+    ];
+
+    private static readonly string[] SafeExternalUriSchemes =
+    [
+        "mailto",
+        "tel"
     ];
 
     public static bool IsServiceHost(ServiceDefinition service, Uri? uri)
@@ -43,6 +49,11 @@ public static class ServicePolicyHelper
                 return true;
         }
 
+        // Izinkan jalur propagasi cookie/sesi login Google (mis. www.google.com/accounts/SetSID, CheckCookie)
+        // tanpa membuka seluruh www.google.com (seperti /search) di dalam WebView2.
+        if (IsGoogleAccountAuthRoute(uri))
+            return true;
+
         return false;
     }
 
@@ -54,6 +65,21 @@ public static class ServicePolicyHelper
             return false;
 
         return !ShouldOpenInAuthPopup(service, uri);
+    }
+
+    // Hanya izinkan skema eksternal non-HTTP yang aman (mailto:, tel:); tolak fail-closed skema berisiko (file:, ms-msdt:, dll.).
+    public static bool IsAllowedExternalUriScheme(Uri? uri)
+    {
+        if (uri is null || !uri.IsAbsoluteUri)
+            return false;
+
+        foreach (var scheme in SafeExternalUriSchemes)
+        {
+            if (uri.Scheme.Equals(scheme, StringComparison.OrdinalIgnoreCase))
+                return true;
+        }
+
+        return false;
     }
 
     // Izin kamera/mikrofon dipisah dari allowlist popup OAuth dan dibatasi pada host tepat (exact host) layanan:
@@ -76,6 +102,51 @@ public static class ServicePolicyHelper
             host.Equals("www." + homeHost, StringComparison.OrdinalIgnoreCase))
         {
             return true;
+        }
+
+        return false;
+    }
+
+    private static bool IsGoogleAccountAuthRoute(Uri uri)
+    {
+        if (!IsGoogleAuthPropagationHost(uri.Host))
+            return false;
+
+        var path = uri.AbsolutePath;
+        return path.StartsWith("/accounts/", StringComparison.OrdinalIgnoreCase) ||
+               path.Equals("/accounts", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/ServiceLogin", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/CheckCookie", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/SetSID", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/SetOSID", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/signin/", StringComparison.OrdinalIgnoreCase) ||
+               path.StartsWith("/o/oauth2/", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsGoogleAuthPropagationHost(string host)
+    {
+        if (host.Equals("google.com", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals("www.google.com", StringComparison.OrdinalIgnoreCase) ||
+            host.Equals("accounts.youtube.com", StringComparison.OrdinalIgnoreCase))
+        {
+            return true;
+        }
+
+        // Dukung domain Google regional untuk redirect SetSID/CheckCookie (mis. www.google.co.id, www.google.com.sg, www.google.de).
+        var lower = host.ToLowerInvariant();
+        if (lower.StartsWith("www.google.", StringComparison.Ordinal))
+        {
+            var suffix = lower["www.google.".Length..];
+            var parts = suffix.Split('.');
+            if (parts.Length == 1 && parts[0].Length == 2 && parts[0].All(char.IsAsciiLetter))
+                return true;
+            if (parts.Length == 2 &&
+                (parts[0] is "co" or "com") &&
+                parts[1].Length == 2 &&
+                parts[1].All(char.IsAsciiLetter))
+            {
+                return true;
+            }
         }
 
         return false;

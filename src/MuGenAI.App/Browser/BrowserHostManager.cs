@@ -27,6 +27,8 @@ public sealed class BrowserHostManager : IDisposable
             host.StatusChanged += (_, message) => HostStatusChanged?.Invoke(this, (service.Id, message));
             host.DownloadCompleted += (_, message) => HostDownloadCompleted?.Invoke(this, (service.Id, message));
             host.NotificationRequested += (_, args) => HostNotificationRequested?.Invoke(this, (service.Id, args.Kind, args.Reason));
+            host.ShortcutPressed += (_, action) => HostShortcutPressed?.Invoke(this, action);
+            host.RuntimeMissing += (_, message) => HostRuntimeMissing?.Invoke(this, message);
             _hosts[service.Id] = host;
         }
     }
@@ -35,6 +37,8 @@ public sealed class BrowserHostManager : IDisposable
     public event EventHandler<(ServiceId ServiceId, string Message)>? HostStatusChanged;
     public event EventHandler<(ServiceId ServiceId, string Message)>? HostDownloadCompleted;
     public event EventHandler<(ServiceId ServiceId, NotificationSoundKind Kind, string Reason)>? HostNotificationRequested;
+    public event EventHandler<AppShortcutAction>? HostShortcutPressed;
+    public event EventHandler<string>? HostRuntimeMissing;
 
     public IBrowserHost GetHost(ServiceId serviceId) => _hosts[serviceId];
 
@@ -63,6 +67,15 @@ public sealed class BrowserHostManager : IDisposable
 
         foreach (var host in _hosts.Values)
             host.RefreshBounds();
+    }
+
+    public void NotifyAllWindowMoved()
+    {
+        if (_disposed)
+            return;
+
+        foreach (var host in _hosts.Values)
+            host.NotifyWindowMoved();
     }
 
     public void Dispose()

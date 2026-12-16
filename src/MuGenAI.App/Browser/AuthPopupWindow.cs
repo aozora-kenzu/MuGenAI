@@ -151,6 +151,7 @@ public sealed class AuthPopupWindow : Window
                 core.WindowCloseRequested += (_, _) => _onWindowCloseRequested();
                 core.NavigationStarting += OnNavigationStarting;
                 core.NewWindowRequested += OnNewWindowRequested;
+                core.LaunchingExternalUriScheme += OnLaunchingExternalUriScheme;
                 core.PermissionRequested += OnPermissionRequested;
                 core.DownloadStarting += OnDownloadStarting;
 
@@ -215,6 +216,21 @@ public sealed class AuthPopupWindow : Window
             }
 
             e.State = CoreWebView2PermissionState.Default;
+        }
+
+        private void OnLaunchingExternalUriScheme(object? sender, CoreWebView2LaunchingExternalUriSchemeEventArgs e)
+        {
+            e.Cancel = true;
+
+            if (e.IsUserInitiated &&
+                Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) &&
+                ServicePolicyHelper.IsAllowedExternalUriScheme(uri))
+            {
+                OpenExternalInDefaultBrowser(uri);
+                return;
+            }
+
+            _logHub?.Warn($"[{_service.DisplayName}] Blocked external URI scheme in auth popup: {e.Uri}");
         }
 
         private void OpenExternalInDefaultBrowser(Uri uri)

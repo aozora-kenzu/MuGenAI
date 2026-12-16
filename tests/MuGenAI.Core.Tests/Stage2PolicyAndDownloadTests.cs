@@ -74,6 +74,41 @@ public sealed class Stage2PolicyAndDownloadTests : IDisposable
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Muse, museSubdomain));
     }
 
+    [Fact]
+    public void ServicePolicyHelper_AllowsGoogleAccountCookiePropagationOnlyOnAuthPaths()
+    {
+        var setSid = new UriBuilder("https", "www.google.com", 443, "/accounts/SetSID", "?ssdc=1").Uri;
+        var regionalSetSid = new UriBuilder("https", "www.google.co.id", 443, "/accounts/SetSID", "?ssdc=1").Uri;
+        var checkCookie = new UriBuilder("https", "www.google.com", 443, "/CheckCookie").Uri;
+        var ytAccounts = new UriBuilder("https", "accounts.youtube.com", 443, "/accounts/SetSID").Uri;
+        var googleSearch = new UriBuilder("https", "www.google.com", 443, "/search", "?q=mugenai").Uri;
+        var googleRoot = new UriBuilder("https", "www.google.com", 443, "/").Uri;
+
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Gemini, setSid));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Gemini, regionalSetSid));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Gemini, checkCookie));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Gemini, ytAccounts));
+
+        // Halaman non-auth di www.google.com (mis. search) tetap diarahkan ke browser default.
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Gemini, googleSearch));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Gemini, googleRoot));
+
+        // Pastikan jalur propagasi cookie tidak membuka izin kamera/mikrofon.
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Gemini, setSid));
+    }
+
+    [Fact]
+    public void ServicePolicyHelper_AllowsOnlySafeExternalUriSchemes()
+    {
+        Assert.True(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("mailto:aozora@botsec.dev")));
+        Assert.True(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("tel:+628123456789")));
+
+        Assert.False(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("file:///C:/Windows/System32/cmd.exe")));
+        Assert.False(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("javascript:alert(1)")));
+        Assert.False(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("ms-msdt:/id")));
+        Assert.False(ServicePolicyHelper.IsAllowedExternalUriScheme(null));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

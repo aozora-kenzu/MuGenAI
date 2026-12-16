@@ -18,6 +18,8 @@ public interface IBrowserHost : IDisposable
     event EventHandler<string>? StatusChanged;
     event EventHandler<string>? DownloadCompleted;
     event EventHandler<(NotificationSoundKind Kind, string Reason)>? NotificationRequested;
+    event EventHandler<AppShortcutAction>? ShortcutPressed;
+    event EventHandler<string>? RuntimeMissing;
 
     Task<bool> EnsureInitializedAsync();
     void NavigateHome();
@@ -27,6 +29,7 @@ public interface IBrowserHost : IDisposable
     void SetZoom(double zoomFactor);
     void SetHostVisible(bool visible);
     void RefreshBounds();
+    void NotifyWindowMoved();
     Task<bool> ClearCacheAsync();
     Task<bool> ClearSessionAsync();
 }

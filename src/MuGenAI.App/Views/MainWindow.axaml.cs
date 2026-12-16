@@ -24,6 +24,7 @@ public sealed partial class MainWindow : Window
     private readonly WindowStateService _windowStateService;
     private readonly TrayIconService _trayService;
     private readonly SoundNotificationService _soundService;
+    private readonly WindowsToastService _toastService;
     private GlobalHotkeyService? _hotkeyService;
 
     private bool _exiting;
@@ -40,6 +41,7 @@ public sealed partial class MainWindow : Window
         _windowStateService = windowStateService;
         _trayService = trayService;
         _soundService = new SoundNotificationService(_vm.LogHub);
+        _toastService = new WindowsToastService(_vm.Paths, _vm.LogHub);
 
         DataContext = viewModel;
         InitializeComponent();
@@ -51,6 +53,8 @@ public sealed partial class MainWindow : Window
         _hostManager.HostStatusChanged += OnHostStatusChanged;
         _hostManager.HostDownloadCompleted += OnHostDownloadCompleted;
         _hostManager.HostNotificationRequested += OnHostNotificationRequested;
+        _hostManager.HostShortcutPressed += OnHostShortcutPressed;
+        _hostManager.HostRuntimeMissing += OnHostRuntimeMissing;
         _vm.LiveLogs.CollectionChanged += OnLiveLogsCollectionChanged;
 
         _windowStateService.AttachAndRestore(this);
@@ -65,6 +69,13 @@ public sealed partial class MainWindow : Window
             }),
             onExit: RequestExit);
 
+        _toastService.Register(targetService => Dispatcher.UIThread.Post(() =>
+        {
+            ShowFromTray();
+            if (targetService.HasValue)
+                _ = SelectServiceAsync(targetService.Value);
+        }));
+
         RefreshTabAndLayoutVisuals();
 
         Opened += OnWindowOpened;
@@ -72,7 +83,7 @@ public sealed partial class MainWindow : Window
         Closed += OnWindowClosed;
         KeyDown += OnWindowKeyDown;
         Resized += (_, _) => _hostManager.RefreshAllBounds();
-        PositionChanged += (_, _) => _hostManager.RefreshAllBounds();
+        PositionChanged += (_, _) => _hostManager.NotifyAllWindowMoved();
         PropertyChanged += OnWindowPropertyChanged;
     }
 
@@ -89,8 +100,8 @@ public sealed partial class MainWindow : Window
         });
     }
 
-    // Dipanggil oleh SingleInstanceService saat pengguna membuka MuGenAI.exe untuk kedua kalinya.
-    public void FocusFromSecondInstance()
+    // Dipanggil oleh SingleInstanceService saat pengguna membuka MuGenAI.exe untuk kedua kalinya atau lewat klik toast.
+    public void FocusFromSecondInstance(ServiceId? targetService = null)
     {
         Dispatcher.UIThread.Post(() =>
         {
@@ -98,6 +109,13 @@ public sealed partial class MainWindow : Window
             if (WindowState == WindowState.Minimized)
                 WindowState = WindowState.Normal;
             Activate();
+
+            if (targetService.HasValue)
+            {
+                _ = SelectServiceAsync(targetService.Value);
+                return;
+            }
+
             _vm.ShowToast("MuGenAI is already running — focused active window.", ToastLevel.Info);
             _vm.LogHub.Info("Second instance launch detected; focused active window.");
         });
@@ -123,15 +141,38 @@ public sealed partial class MainWindow : Window
             _hotkeyService.Register(_vm.Settings.GlobalHotkeyGesture);
         }
 
+        if (!WebView2RuntimeHelper.IsRuntimeInstalled(out var runtimeVersion))
+        {
+            ShowWebView2MissingState("Microsoft Edge WebView2 Runtime was not found on this Windows PC. Install the official Evergreen Bootstrapper from Microsoft, then click Retry.");
+        }
+        else
+        {
+            _vm.IsWebView2Missing = false;
+            _vm.LogHub.Info($"Detected Microsoft Edge WebView2 Runtime v{runtimeVersion}.");
+            await ActivateConfiguredBrowserAsync();
+        }
+
+        if (_vm.Settings.StartMinimized && _trayService.IsRegistered)
+            Hide();
+    }
+
+    private async Task ActivateConfiguredBrowserAsync()
+    {
         if (_vm.IsSplitView)
             await _hostManager.ActivateSplitAsync();
         else
             await _hostManager.ActivateAsync(_vm.ActiveService);
 
         _vm.CurrentUrl = ActiveHost.CurrentUrl;
+    }
 
-        if (_vm.Settings.StartMinimized && _trayService.IsRegistered)
-            Hide();
+    private void ShowWebView2MissingState(string message)
+    {
+        _vm.WebView2MissingMessage = message;
+        _vm.IsWebView2Missing = true;
+        _vm.StatusText = "Microsoft Edge WebView2 Runtime is not installed.";
+        _vm.LogHub.Warn(message);
+        _vm.ShowToast("WebView2 Runtime is missing — click Download to install.", ToastLevel.Warning, 6000);
     }
 
     private void OnWindowClosing(object? sender, WindowClosingEventArgs e)
@@ -166,11 +207,14 @@ public sealed partial class MainWindow : Window
         _hostManager.HostStatusChanged -= OnHostStatusChanged;
         _hostManager.HostDownloadCompleted -= OnHostDownloadCompleted;
         _hostManager.HostNotificationRequested -= OnHostNotificationRequested;
+        _hostManager.HostShortcutPressed -= OnHostShortcutPressed;
+        _hostManager.HostRuntimeMissing -= OnHostRuntimeMissing;
         _vm.LiveLogs.CollectionChanged -= OnLiveLogsCollectionChanged;
 
         _hotkeyService?.Dispose();
         _hotkeyService = null;
 
+        _toastService.Dispose();
         _soundService.Dispose();
         _trayService.Dispose();
         _hostManager.Dispose();
@@ -297,7 +341,24 @@ public sealed partial class MainWindow : Window
                 _vm.EnableSoundNotifications,
                 args.Kind,
                 $"[{args.ServiceId}] {args.Reason}");
+
+            _toastService.NotifyIfBackground(
+                this,
+                _vm.EnableToastNotifications,
+                args.ServiceId,
+                args.Kind,
+                args.Reason);
         });
+    }
+
+    private void OnHostShortcutPressed(object? sender, AppShortcutAction action)
+    {
+        Dispatcher.UIThread.Post(() => HandleShortcutAction(action));
+    }
+
+    private void OnHostRuntimeMissing(object? sender, string message)
+    {
+        Dispatcher.UIThread.Post(() => ShowWebView2MissingState(message));
     }
 
     private void OnLiveLogsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -313,31 +374,45 @@ public sealed partial class MainWindow : Window
         if (e.KeyModifiers != KeyModifiers.Control)
             return;
 
-        switch (e.Key)
+        AppShortcutAction? action = e.Key switch
         {
-            case Key.D1:
+            Key.D1 => AppShortcutAction.SelectMuse,
+            Key.D2 => AppShortcutAction.SelectGemini,
+            Key.D3 => AppShortcutAction.ToggleSplit,
+            Key.R => AppShortcutAction.Reload,
+            Key.L => AppShortcutAction.ToggleLiveLogs,
+            Key.Q => AppShortcutAction.Exit,
+            _ => null
+        };
+
+        if (action.HasValue)
+        {
+            HandleShortcutAction(action.Value);
+            e.Handled = true;
+        }
+    }
+
+    private void HandleShortcutAction(AppShortcutAction action)
+    {
+        switch (action)
+        {
+            case AppShortcutAction.SelectMuse:
                 _ = SelectServiceAsync(ServiceId.Muse);
-                e.Handled = true;
                 break;
-            case Key.D2:
+            case AppShortcutAction.SelectGemini:
                 _ = SelectServiceAsync(ServiceId.Gemini);
-                e.Handled = true;
                 break;
-            case Key.D3:
+            case AppShortcutAction.ToggleSplit:
                 _ = ToggleSplitAsync();
-                e.Handled = true;
                 break;
-            case Key.R:
+            case AppShortcutAction.Reload:
                 ActiveHost.Reload();
-                e.Handled = true;
                 break;
-            case Key.L:
+            case AppShortcutAction.ToggleLiveLogs:
                 ToggleLiveLogs();
-                e.Handled = true;
                 break;
-            case Key.Q:
+            case AppShortcutAction.Exit:
                 RequestExit();
-                e.Handled = true;
                 break;
         }
     }
@@ -464,5 +539,37 @@ public sealed partial class MainWindow : Window
     {
         _vm.ClearLogs();
         _vm.ShowToast("Live logs cleared.", ToastLevel.Info);
+    }
+
+    private void OnDownloadWebView2Click(object? sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(WebView2RuntimeHelper.EvergreenBootstrapperUrl)
+            {
+                UseShellExecute = true
+            });
+            _vm.LogHub.Info("Opened Microsoft Edge WebView2 Evergreen Bootstrapper download link.");
+        }
+        catch (Exception ex)
+        {
+            _vm.ShowToast($"Could not open WebView2 download link: {ex.Message}", ToastLevel.Error);
+            _vm.LogHub.Error($"Failed to open WebView2 download link: {ex.Message}");
+        }
+    }
+
+    private async void OnRetryWebView2Click(object? sender, RoutedEventArgs e)
+    {
+        if (!WebView2RuntimeHelper.IsRuntimeInstalled(out var runtimeVersion))
+        {
+            ShowWebView2MissingState("Microsoft Edge WebView2 Runtime is still not detected. Complete the Microsoft installer first, then click Retry.");
+            return;
+        }
+
+        _vm.IsWebView2Missing = false;
+        _vm.LogHub.Info($"Detected Microsoft Edge WebView2 Runtime v{runtimeVersion} after retry.");
+        _vm.ShowToast($"WebView2 Runtime v{runtimeVersion} detected.", ToastLevel.Success);
+        await ActivateConfiguredBrowserAsync();
+        RefreshTabAndLayoutVisuals();
     }
 }

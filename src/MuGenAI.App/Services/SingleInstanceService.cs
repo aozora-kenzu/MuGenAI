@@ -1,14 +1,16 @@
 using System.IO.Pipes;
 using System.Security.Cryptography;
 using System.Text;
+using MuGenAI.Core.Models;
 
 namespace MuGenAI.App.Services;
 
 // Menjamin hanya satu instance MuGenAI per direktori portabel menggunakan Named Mutex + Named Pipe IPC.
-// Jika instance kedua dibuka, sinyal "SHOW" dikirim ke instance aktif lalu instance kedua keluar bersih.
+// Jika instance kedua dibuka, sinyal "SHOW" (atau "SHOW:<ServiceId>") dikirim ke instance aktif lalu instance kedua keluar bersih.
 public sealed class SingleInstanceService : IDisposable
 {
     private const string ShowSignal = "SHOW";
+    private const string ShowServicePrefix = "SHOW:";
 
     private readonly string _pipeName;
     private readonly Mutex _mutex;
@@ -47,14 +49,15 @@ public sealed class SingleInstanceService : IDisposable
         return new SingleInstanceService(pipeName, mutex, acquired);
     }
 
-    public bool SignalPrimaryInstance()
+    public bool SignalPrimaryInstance(ServiceId? targetService = null)
     {
         try
         {
             using var client = new NamedPipeClientStream(".", _pipeName, PipeDirection.Out);
             client.Connect(timeout: 1500);
             using var writer = new StreamWriter(client, Encoding.UTF8, leaveOpen: false);
-            writer.WriteLine(ShowSignal);
+            var payload = targetService.HasValue ? $"{ShowServicePrefix}{targetService.Value}" : ShowSignal;
+            writer.WriteLine(payload);
             writer.Flush();
             return true;
         }
@@ -64,7 +67,7 @@ public sealed class SingleInstanceService : IDisposable
         }
     }
 
-    public void StartListening(Action onShowRequested)
+    public void StartListening(Action<ServiceId?> onShowRequested)
     {
         if (!IsPrimaryInstance || _disposed || _listenerCts is not null)
             return;
@@ -87,9 +90,20 @@ public sealed class SingleInstanceService : IDisposable
 
                     await server.WaitForConnectionAsync(token);
                     using var reader = new StreamReader(server, Encoding.UTF8, leaveOpen: true);
-                    var message = await reader.ReadLineAsync(token);
-                    if (string.Equals(message?.Trim(), ShowSignal, StringComparison.OrdinalIgnoreCase))
-                        onShowRequested();
+                    var raw = (await reader.ReadLineAsync(token))?.Trim();
+                    if (string.IsNullOrEmpty(raw))
+                        continue;
+
+                    if (raw.Equals(ShowSignal, StringComparison.OrdinalIgnoreCase))
+                    {
+                        onShowRequested(null);
+                    }
+                    else if (raw.StartsWith(ShowServicePrefix, StringComparison.OrdinalIgnoreCase))
+                    {
+                        var svcText = raw[ShowServicePrefix.Length..].Trim();
+                        ServiceId? parsed = Enum.TryParse<ServiceId>(svcText, ignoreCase: true, out var svc) ? svc : null;
+                        onShowRequested(parsed);
+                    }
                 }
                 catch (OperationCanceledException)
                 {

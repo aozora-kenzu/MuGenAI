@@ -74,6 +74,7 @@
             <CheckBox Content="Check updates on startup" IsChecked="{Binding CheckUpdatesOnStartup}" />
             <CheckBox Content="Close button minimizes to tray" IsChecked="{Binding CloseToTray}" />
             <CheckBox Content="Background / tray sound alerts" IsChecked="{Binding EnableSoundNotifications}" />
+            <CheckBox Content="Windows toast notifications" IsChecked="{Binding EnableToastNotifications}" />
           </WrapPanel>
         </StackPanel>
       </Border>

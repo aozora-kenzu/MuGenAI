@@ -40,11 +40,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _closeToTray = settings.CloseToTray;
         _checkUpdatesOnStartup = settings.CheckUpdatesOnStartup;
         _enableSoundNotifications = settings.EnableSoundNotifications;
+        _enableToastNotifications = settings.EnableToastNotifications;
 
         var infoVer = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)
-            ?? "1.0.0";
+            ?? "1.0.1";
         var plusIdx = infoVer.IndexOf('+');
         AppVersion = plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
 
@@ -82,6 +83,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _closeToTray;
     [ObservableProperty] private bool _checkUpdatesOnStartup;
     [ObservableProperty] private bool _enableSoundNotifications;
+    [ObservableProperty] private bool _enableToastNotifications;
+    [ObservableProperty] private bool _isWebView2Missing;
+    [ObservableProperty] private string _webView2MissingMessage = "Microsoft Edge WebView2 Runtime is required to display Muse and Gemini.";
     [ObservableProperty] private string _statusText = "Ready.";
     [ObservableProperty] private string _currentUrl = string.Empty;
     [ObservableProperty] private string _toastText = string.Empty;
@@ -163,6 +167,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnEnableSoundNotificationsChanged(bool value)
     {
         Settings.EnableSoundNotifications = value;
+        SaveSettings();
+    }
+
+    partial void OnEnableToastNotificationsChanged(bool value)
+    {
+        Settings.EnableToastNotifications = value;
         SaveSettings();
     }
 

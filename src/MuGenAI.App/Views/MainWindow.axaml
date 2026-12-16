@@ -156,11 +156,60 @@
         </Grid>
       </Border>
 
-      <!-- Row 1: Full-Height Browser Host Area (Muse & Gemini WebView2) -->
-      <Grid Grid.Row="1" Name="BrowserGrid" ColumnDefinitions="*,0" Background="{StaticResource BgMainBrush}">
-        <Border Grid.Column="0" Name="MuseContainer" Background="{StaticResource BgMainBrush}" />
-        <Border Grid.Column="1" Name="GeminiContainer" Background="{StaticResource BgMainBrush}"
-                BorderBrush="{StaticResource BorderMutedBrush}" BorderThickness="1,0,0,0" />
+      <!-- Row 1: Full-Height Browser Host Area (Muse & Gemini WebView2) + Fallback jika WebView2 Runtime tidak terpasang -->
+      <Grid Grid.Row="1" Background="{StaticResource BgMainBrush}">
+        <Grid Name="BrowserGrid"
+              IsVisible="{Binding !IsWebView2Missing}"
+              ColumnDefinitions="*,0"
+              Background="{StaticResource BgMainBrush}">
+          <Border Grid.Column="0" Name="MuseContainer" Background="{StaticResource BgMainBrush}" />
+          <Border Grid.Column="1" Name="GeminiContainer" Background="{StaticResource BgMainBrush}"
+                  BorderBrush="{StaticResource BorderMutedBrush}" BorderThickness="1,0,0,0" />
+        </Grid>
+
+        <Border IsVisible="{Binding IsWebView2Missing}"
+                Classes="gh-card"
+                MaxWidth="520"
+                Padding="22"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Background="{StaticResource BgPanelBrush}">
+          <StackPanel Spacing="14">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+              <Border Width="34" Height="34" CornerRadius="6"
+                      Background="{StaticResource AccentRedSoftBrush}"
+                      BorderBrush="{StaticResource AccentRedBrush}" BorderThickness="1">
+                <ctrl:HugeIcon IconName="alert-02" Width="17" Height="17"
+                               Foreground="{StaticResource AccentRedBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+              </Border>
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Text="Microsoft Edge WebView2 Runtime Required"
+                           FontSize="14" FontWeight="Bold"
+                           Foreground="{StaticResource TextPrimaryBrush}" />
+                <TextBlock Text="Portable browser host cannot start without WebView2 Runtime."
+                           FontSize="11"
+                           Foreground="{StaticResource TextMutedBrush}" />
+              </StackPanel>
+            </StackPanel>
+
+            <TextBlock Text="{Binding WebView2MissingMessage}"
+                       FontSize="12"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       TextWrapping="Wrap"
+                       LineHeight="18" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
+              <Button Classes="btn" Content="Retry" MinWidth="82" Click="OnRetryWebView2Click" />
+              <Button Classes="btn btn-primary" MinWidth="188" Click="OnDownloadWebView2Click">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <ctrl:HugeIcon IconName="download-01" Width="14" Height="14" Foreground="White" />
+                  <TextBlock Text="Download WebView2 Runtime" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+            </StackPanel>
+          </StackPanel>
+        </Border>
       </Grid>
 
       <!-- Row 2: Collapsible Live Logs Drawer -->

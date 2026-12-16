@@ -2,7 +2,7 @@
 
 <img src="Assets/appicon.png" alt="MuGenAI Logo" width="96" height="96" />
 
-<h1>MuGenAI v1 (v1.0.0)</h1>
+<h1>MuGenAI v1 (v1.0.1)</h1>
 
 <p><strong>Portable Windows Desktop Client for Muse &amp; Gemini</strong><br />
 Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>WebView2</strong> &middot; Styled with Zed-Inspired GitHub Dark UI &amp; IoskeleyMono</p>
@@ -38,9 +38,9 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>
 
 ## Overview
 
-**MuGenAI** hosts `muse.ai` and [Gemini](https://gemini.google.com) side by side in a single, portable Windows desktop application built with **.NET 10**, **Avalonia UI 12**, and **Microsoft Edge WebView2**. Both services run on their official web surfaces inside isolated local profiles, wrapped in a unified frameless Zed-style GitHub Dark shell with custom Muse & Gemini tab icons, split compare view, collapsible live logs, background/tray sound alerts, system tray, global hotkey, and fail-closed SHA-256 verified self-updates.
+**MuGenAI** hosts `muse.ai` and [Gemini](https://gemini.google.com) side by side in a single, portable Windows desktop application built with **.NET 10**, **Avalonia UI 12**, and **Microsoft Edge WebView2**. Both services run on their official web surfaces inside isolated local profiles, wrapped in a unified frameless Zed-style GitHub Dark shell with custom Muse & Gemini tab icons, split compare view, collapsible live logs, background/tray sound & Windows toast notifications, system tray, in-page & global hotkeys, automatic WebView2 crash recovery, and fail-closed SHA-256 verified self-updates.
 
-All state, browser profiles, downloads, and daily logs stay strictly inside a local `data/` directory next to `MuGenAI.exe` — zero installer, zero Windows Registry entries, and zero `%AppData%` pollution.
+All application settings, browser profiles, downloads, and daily logs stay strictly inside a local `data/` directory next to `MuGenAI.exe` — zero installer required.
 
 ## Screenshots
 
@@ -54,11 +54,12 @@ All state, browser profiles, downloads, and daily logs stay strictly inside a lo
 
 ## Highlights
 
-- **Two AI workspaces, one unified header** — Switch instantly between **Muse** (`Ctrl+1`), **Gemini** (`Ctrl+2`), or **Split Compare** (`Ctrl+3`) with custom brand SVG icons, lazy-initialized WebView2 instances, Win32 subclassed bounds sync, and compact icon-only controls in the top bar (no bulky footer).
+- **Two AI workspaces, one unified header** — Switch instantly between **Muse** (`Ctrl+1`), **Gemini** (`Ctrl+2`), or **Split Compare** (`Ctrl+3`) with custom brand SVG icons, lazy-initialized WebView2 instances, Win32 subclassed bounds sync, and compact icon-only controls in the top bar (no bulky footer). All shortcuts (`Ctrl+1/2/3`, `Ctrl+R`, `Ctrl+L`, `Ctrl+Q`) work seamlessly even when focus is inside the chat prompt.
 - **100% portable single-file** — Sessions, settings, window state, downloads, and logs reside strictly under `data/` beside `MuGenAI.exe`. Move the folder anywhere and keep your sign-ins.
-- **Isolated profiles & strict security boundaries** — Separate WebView2 user-data folders (`data/profiles/muse` and `data/profiles/gemini`), in-app `AuthPopupWindow` for Google/Muse OAuth (with fail-closed media denial), explicit session-only confirmation modal for camera/microphone on exact service hosts, and consistent default-browser routing for external top-level navigations, redirects, and popups.
-- **Zed-style GitHub Dark UX** — Frameless custom titlebar, embedded `IoskeleyMono` typeface, `Hugeicons` SVG icons with semantic colors (red Clear Session & Clear Logs), in-app header toasts, collapsible **Live Logs** drawer (`Ctrl+L`) with active URL bar and automatic token redaction, and custom confirmation modals.
-- **Background & tray sound alerts** — Zero-dependency Win32 audio chimes that play **only** when MuGenAI is behind another active window, minimized, or hidden in the system tray (when AI responses/tasks finish, downloads complete, or permission/approval prompts appear), toggleable in the About modal.
+- **Isolated profiles & strict security boundaries** — Separate WebView2 user-data folders (`data/profiles/muse` and `data/profiles/gemini`), in-app `AuthPopupWindow` for Google/Muse OAuth (including path-scoped Google cookie-propagation routes and fail-closed media denial), explicit session-only confirmation modal for camera/microphone on exact service hosts, fail-closed URI scheme filtering (`mailto:`/`tel:` only), and default-browser routing for external links.
+- **Resilient & low-overhead WebView2 runtime** — Automatic startup detection for missing Microsoft Edge WebView2 Runtime with a guided Evergreen Bootstrapper download & Retry panel, crash-loop-safe recovery if a WebView2 process exits, zero foreground DOM polling overhead during Gemini Thinking/streaming, and safe anti-throttling flags.
+- **Zed-style GitHub Dark UX** — Frameless custom titlebar, embedded `IoskeleyMono` typeface, `Hugeicons` SVG icons with semantic colors (red Clear Session & Clear Logs), centered button typography, in-app header toasts, collapsible **Live Logs** drawer (`Ctrl+L`) with active URL bar and automatic token redaction, and custom confirmation modals.
+- **Background & tray sound + Windows toast notifications** — Zero-dependency Win32 audio chimes paired with clickable **Windows Toast Notifications** (Notification Center) that fire **only** when MuGenAI is behind another active window, minimized, or hidden in the system tray; clicking a toast focuses MuGenAI and activates the related service tab. Both sound and toast alerts are independently toggleable in the About modal.
 - **Desktop productivity & verified updates** — Single-instance mutex + Named Pipe IPC focus, multi-monitor window & maximize restoration, safe system tray minimize/restore, global hotkey (`Ctrl+Alt+M`), `Ctrl+Q` quick exit, and fail-closed SHA-256 **Update & Restart** self-updater via `aozora-kenzu/MuGenAI` GitHub Releases.
 
 ## Supported Capabilities
@@ -67,16 +68,18 @@ All state, browser profiles, downloads, and daily logs stay strictly inside a lo
 |---|---|---|
 | Official web feature set (WebView2) | Yes | Yes |
 | Isolated portable login profile | Yes | Yes |
-| In-app OAuth sign-in popup (fail-closed media) | Yes | Yes |
+| In-app OAuth sign-in & cookie propagation | Yes | Yes |
 | Explicit camera/microphone approval (exact host) | Yes | Yes |
 | Sanitized downloads to `data/downloads/` | Yes | Yes |
-| Background / system tray sound alerts | Yes | Yes |
+| Background / tray sound & Windows toast alerts | Yes | Yes |
+| In-page keyboard shortcuts (`Ctrl+1/2/3/R/L/Q`) | Yes | Yes |
+| Automatic WebView2 crash recovery | Yes | Yes |
 | Per-service zoom & session reset | Yes | Yes |
 | Side-by-side Split compare view | Yes | Yes |
 
 ## Portable Setup & Directory Layout
 
-Prerequisites: Windows 10/11 (x64) with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most Windows 10 systems).
+Prerequisites: Windows 10 (1903+) / Windows 11 (x64) with Microsoft Edge WebView2 Runtime (preinstalled on Windows 11 and most Windows 10 systems; if missing, MuGenAI displays a built-in download prompt and Retry button).
 
 Download `MuGenAI.exe` (or the portable `.zip`) from [GitHub Releases](https://github.com/aozora-kenzu/MuGenAI/releases), place it in any writable folder, and run `MuGenAI.exe`.
 
@@ -121,11 +124,12 @@ MuGenAI/
 |-- Assets/
 |   `-- appicon.png
 |-- scripts/
+|   |-- capture-screenshots.ps1
 |   |-- generate-icon.ps1
 |   `-- publish.ps1
 |-- src/
-|   |-- MuGenAI.Core/               # Portable paths, settings, service catalog, sanitizer, LogHub, UpdateService
-|   `-- MuGenAI.App/                # Avalonia 12 shell, WebView2Host, AuthPopupWindow, desktop services & views
+|   |-- MuGenAI.Core/               # Portable paths, settings, service policy, shortcut mapper, sanitizer, LogHub, UpdateService
+|   `-- MuGenAI.App/                # Avalonia 12 shell, WebView2Host, AuthPopupWindow, toast & desktop services, views
 |-- tests/
 |   `-- MuGenAI.Core.Tests/         # xUnit core test suite
 |-- docs/

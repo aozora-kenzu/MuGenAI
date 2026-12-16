@@ -11,6 +11,7 @@ public sealed class AppSettings
     public string GlobalHotkeyGesture { get; set; } = "Ctrl+Alt+M";
     public bool CheckUpdatesOnStartup { get; set; } = true;
     public bool EnableSoundNotifications { get; set; } = true;
+    public bool EnableToastNotifications { get; set; } = true;
     public double ZoomMuse { get; set; } = 1.0;
     public double ZoomGemini { get; set; } = 1.0;
 
