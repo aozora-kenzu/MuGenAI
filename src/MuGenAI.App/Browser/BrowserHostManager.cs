@@ -1,0 +1,78 @@
+using MuGenAI.App.Services;
+using MuGenAI.Core.Models;
+using MuGenAI.Core.Paths;
+using MuGenAI.Core.Services;
+
+namespace MuGenAI.App.Browser;
+
+// Mengelola siklus hidup WebView2Host per layanan dengan inisialisasi malas (lazy-init) saat tab pertama kali diaktifkan.
+public sealed class BrowserHostManager : IDisposable
+{
+    private readonly PortablePaths _paths;
+    private readonly LogHub _logHub;
+    private readonly Dictionary<ServiceId, IBrowserHost> _hosts = new();
+    private bool _disposed;
+
+    public BrowserHostManager(PortablePaths paths, LogHub logHub, AppSettings? settings = null)
+    {
+        _paths = paths;
+        _logHub = logHub;
+
+        foreach (var service in ServiceCatalog.All)
+        {
+            var profileDir = _paths.GetProfileDirectory(service.ProfileFolderName);
+            var initialZoom = settings?.GetZoom(service.Id) ?? 1.0;
+            var host = new WebView2Host(service, profileDir, _paths.DownloadsDirectory, _logHub, initialZoom);
+            host.UrlChanged += (_, url) => HostUrlChanged?.Invoke(this, (service.Id, url));
+            host.StatusChanged += (_, message) => HostStatusChanged?.Invoke(this, (service.Id, message));
+            host.DownloadCompleted += (_, message) => HostDownloadCompleted?.Invoke(this, (service.Id, message));
+            host.NotificationRequested += (_, args) => HostNotificationRequested?.Invoke(this, (service.Id, args.Kind, args.Reason));
+            _hosts[service.Id] = host;
+        }
+    }
+
+    public event EventHandler<(ServiceId ServiceId, string Url)>? HostUrlChanged;
+    public event EventHandler<(ServiceId ServiceId, string Message)>? HostStatusChanged;
+    public event EventHandler<(ServiceId ServiceId, string Message)>? HostDownloadCompleted;
+    public event EventHandler<(ServiceId ServiceId, NotificationSoundKind Kind, string Reason)>? HostNotificationRequested;
+
+    public IBrowserHost GetHost(ServiceId serviceId) => _hosts[serviceId];
+
+    public async Task<bool> ActivateAsync(ServiceId serviceId)
+    {
+        if (_disposed)
+            return false;
+
+        var host = _hosts[serviceId];
+        return await host.EnsureInitializedAsync();
+    }
+
+    public async Task ActivateSplitAsync()
+    {
+        if (_disposed)
+            return;
+
+        await Task.WhenAll(_hosts.Values.Select(h => h.EnsureInitializedAsync()));
+        RefreshAllBounds();
+    }
+
+    public void RefreshAllBounds()
+    {
+        if (_disposed)
+            return;
+
+        foreach (var host in _hosts.Values)
+            host.RefreshBounds();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+            return;
+
+        _disposed = true;
+        foreach (var host in _hosts.Values)
+            host.Dispose();
+        _hosts.Clear();
+    }
+}

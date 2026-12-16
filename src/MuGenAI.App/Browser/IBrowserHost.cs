@@ -1,0 +1,32 @@
+using Avalonia.Controls;
+using MuGenAI.App.Services;
+using MuGenAI.Core.Models;
+
+namespace MuGenAI.App.Browser;
+
+// Kontrak host browser untuk satu tab layanan MuGenAI (lazy-init WebView2).
+public interface IBrowserHost : IDisposable
+{
+    ServiceDefinition Service { get; }
+    Control View { get; }
+    string CurrentUrl { get; }
+    double ZoomFactor { get; }
+    bool IsBrowserReady { get; }
+    bool IsInitializing { get; }
+
+    event EventHandler<string>? UrlChanged;
+    event EventHandler<string>? StatusChanged;
+    event EventHandler<string>? DownloadCompleted;
+    event EventHandler<(NotificationSoundKind Kind, string Reason)>? NotificationRequested;
+
+    Task<bool> EnsureInitializedAsync();
+    void NavigateHome();
+    void Reload();
+    void GoBack();
+    void GoForward();
+    void SetZoom(double zoomFactor);
+    void SetHostVisible(bool visible);
+    void RefreshBounds();
+    Task<bool> ClearCacheAsync();
+    Task<bool> ClearSessionAsync();
+}
