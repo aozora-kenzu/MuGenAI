@@ -80,6 +80,8 @@ public sealed class AppShellCoordinator
         _shellVm.RestartAppHandler = RestartApplication;
 
         _launcherWindow = new LauncherWindow(_launcherVm, this);
+        _launcherWindow.Activated += (_, _) => ScheduleRefreshAllWorkspacesBackgroundMonitoring();
+        _launcherWindow.Deactivated += (_, _) => ScheduleRefreshAllWorkspacesBackgroundMonitoring();
         RefreshLauncherProfiles();
     }
 
@@ -408,12 +410,14 @@ public sealed class AppShellCoordinator
             openAboutAction: OpenAbout,
             exitAllAction: RequestExit,
             notificationCallback: OnWorkspaceNotificationRequested,
-            restoreSavedBounds: restoreSavedBounds);
+            restoreSavedBounds: restoreSavedBounds,
+            focusStateChangedCallback: ScheduleRefreshAllWorkspacesBackgroundMonitoring);
 
         workspace.Closed += (_, _) =>
         {
             _workspaces.Remove(workspace);
             RefreshLauncherProfiles();
+            ScheduleRefreshAllWorkspacesBackgroundMonitoring();
 
             if (!_isShuttingDown && _workspaces.Count == 0 && !_launcherWindow.IsVisible)
             {
@@ -439,6 +443,7 @@ public sealed class AppShellCoordinator
         RefreshLauncherProfiles();
         workspace.Show();
         workspace.Activate();
+        ScheduleRefreshAllWorkspacesBackgroundMonitoring();
 
         var desc = secondary is not null
             ? $"{primary.DisplayTitle} + {secondary.DisplayTitle} (Split)"
@@ -559,7 +564,8 @@ public sealed class AppShellCoordinator
                 _shellVm.EnableSoundNotifications,
                 kind,
                 $"[{profile.DisplayTitle}] {reason}",
-                OwnsAnyProcessId);
+                sourceWindow.OwnsProcessId,
+                profile.Id);
 
             _toastService.NotifyIfBackground(
                 sourceWindow,
@@ -567,12 +573,24 @@ public sealed class AppShellCoordinator
                 profile,
                 kind,
                 reason,
-                OwnsAnyProcessId);
+                sourceWindow.OwnsProcessId);
         });
     }
 
-    private bool OwnsAnyProcessId(uint pid) =>
-        pid == (uint)Environment.ProcessId || _workspaces.Any(w => w.OwnsProcessId(pid));
+    private void ScheduleRefreshAllWorkspacesBackgroundMonitoring()
+    {
+        if (_isShuttingDown)
+            return;
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (_isShuttingDown)
+                return;
+
+            foreach (var ws in _workspaces.ToArray())
+                ws.RefreshBackgroundMonitoring();
+        }, DispatcherPriority.Background);
+    }
 
     private void ToggleGlobalVisibility()
     {
