@@ -35,7 +35,16 @@ public static class WebView2ArgumentsBuilder
     }
 
     public static string BuildReducedMotionCdpParameters(bool reducedMotion) =>
-        reducedMotion
-            ? "{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}"
-            : "{\"features\":[]}";
+        BuildMotionEmulationCdpParameters(reducedMotion, forceSmoothAnimations: false);
+
+    public static string BuildMotionEmulationCdpParameters(bool reducedMotion, bool forceSmoothAnimations)
+    {
+        if (reducedMotion)
+            return "{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"reduce\"}]}";
+
+        if (forceSmoothAnimations)
+            return "{\"features\":[{\"name\":\"prefers-reduced-motion\",\"value\":\"no-preference\"}]}";
+
+        return "{\"features\":[]}";
+    }
 }

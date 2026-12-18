@@ -2,9 +2,9 @@
 
 <img src="Assets/appicon.png" alt="MuGenAI Logo" width="96" height="96" />
 
-<h1>MuGenAI v1 (v1.0.1)</h1>
+<h1>MuGenAI v1.1 (v1.1.0)</h1>
 
-<p><strong>Portable Windows Desktop Client for Muse &amp; Gemini</strong><br />
+<p><strong>Portable Multi-Account Launcher &amp; Windows Desktop Client for Muse &amp; Gemini</strong><br />
 Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>WebView2</strong> &middot; Styled with Zed-Inspired GitHub Dark UI &amp; IoskeleyMono</p>
 
 <p>
@@ -30,7 +30,7 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>
 
 <br />
 
-<img src="docs/screenshots/split.png" alt="MuGenAI v1 Split Workspace" width="900" />
+<img src="docs/screenshots/split.png" alt="MuGenAI Split Workspace" width="900" />
 
 </div>
 
@@ -38,9 +38,13 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>
 
 ## Overview
 
-**MuGenAI** hosts `muse.ai` and [Gemini](https://gemini.google.com) side by side in a single, portable Windows desktop application built with **.NET 10**, **Avalonia UI 12**, and **Microsoft Edge WebView2**. Both services run on their official web surfaces inside isolated local profiles, wrapped in a unified frameless Zed-style GitHub Dark shell with custom Muse & Gemini tab icons, split compare view, collapsible live logs, background/tray sound & Windows toast notifications, system tray, in-page & global hotkeys, automatic WebView2 crash recovery, and fail-closed SHA-256 verified self-updates.
+**MuGenAI** is a portable, single-file Windows multi-account Launcher and desktop client for `muse.ai` and [Gemini](https://gemini.google.com), built with **.NET 10**, **Avalonia UI 12**, and **Microsoft Edge WebView2**.
 
-All application settings, browser profiles, downloads, and daily logs stay strictly inside a local `data/` directory next to `MuGenAI.exe` — zero installer required.
+Create and run unlimited isolated **Muse** and **Gemini** accounts simultaneously — each backed by its own `CoreWebView2Environment` folder under `data/profiles/<id>/`. Open accounts in independent windows, pair any two accounts side by side in **Split Workspace** (`Muse + Gemini`, `Gemini Work + Gemini Personal`, or `Muse A + Muse B`), reorder account cards via mouse drag-and-drop, and keep smooth thinking/streaming animations even when Windows *Animation effects* is turned Off via built-in CDP emulation.
+
+Upgrading from `v1.0.x` is automatic: existing `data/profiles/muse` and `data/profiles/gemini` folders and zoom preferences are migrated into `data/profiles.json` on first launch without losing active logins.
+
+All application settings, profile metadata, browser profiles, downloads, updates, and daily logs stay strictly inside a local `data/` directory beside `MuGenAI.exe` — zero installer required.
 
 ## Screenshots
 
@@ -54,28 +58,33 @@ All application settings, browser profiles, downloads, and daily logs stay stric
 
 ## Highlights
 
-- **Two AI workspaces, one unified header** — Switch instantly between **Muse** (`Ctrl+1`), **Gemini** (`Ctrl+2`), or **Split Compare** (`Ctrl+3`) with custom brand SVG icons, lazy-initialized WebView2 instances, Win32 subclassed bounds sync, and compact icon-only controls in the top bar (no bulky footer). All shortcuts (`Ctrl+1/2/3`, `Ctrl+R`, `Ctrl+L`, `Ctrl+Q`) work seamlessly even when focus is inside the chat prompt.
-- **100% portable single-file** — Sessions, settings, window state, downloads, and logs reside strictly under `data/` beside `MuGenAI.exe`. Move the folder anywhere and keep your sign-ins.
-- **Isolated profiles & strict security boundaries** — Separate WebView2 user-data folders (`data/profiles/muse` and `data/profiles/gemini`), in-app `AuthPopupWindow` for Google/Muse OAuth (including path-scoped Google cookie-propagation routes and fail-closed media denial), explicit session-only confirmation modal for camera/microphone on exact service hosts, fail-closed URI scheme filtering (`mailto:`/`tel:` only), and default-browser routing for external links.
-- **Resilient & low-overhead WebView2 runtime** — Automatic startup detection for missing Microsoft Edge WebView2 Runtime with a guided Evergreen Bootstrapper download & Retry panel, crash-loop-safe recovery if a WebView2 process exits, zero foreground DOM polling overhead during Gemini Thinking/streaming, and safe anti-throttling flags.
-- **Zed-style GitHub Dark UX** — Frameless custom titlebar, embedded `IoskeleyMono` typeface, `Hugeicons` SVG icons with semantic colors (red Clear Session & Clear Logs), centered button typography, in-app header toasts, collapsible **Live Logs** drawer (`Ctrl+L`) with active URL bar and automatic token redaction, and custom confirmation modals.
-- **Background & tray sound + Windows toast notifications** — Zero-dependency Win32 audio chimes paired with clickable **Windows Toast Notifications** (Notification Center) that fire **only** when MuGenAI is behind another active window, minimized, or hidden in the system tray; clicking a toast focuses MuGenAI and activates the related service tab. Both sound and toast alerts are independently toggleable in the About modal.
-- **Desktop productivity & verified updates** — Single-instance mutex + Named Pipe IPC focus, multi-monitor window & maximize restoration, safe system tray minimize/restore, global hotkey (`Ctrl+Alt+M`), `Ctrl+Q` quick exit, and fail-closed SHA-256 **Update & Restart** self-updater via `aozora-kenzu/MuGenAI` GitHub Releases.
+- **Built-in Multi-Account Launcher (`MuGenAI Launcher`)** — Manage unlimited isolated **Muse** and **Gemini** accounts from a single executable: add accounts (`+ Add Account`, quick-add `+ Muse` / `+ Gemini`), customize names and accent badge colors, drag and drop account cards vertically to reorder them (persisted in `data/profiles.json`), filter by `All` / `Muse` / `Gemini`, inspect live `Running` / `Idle` status, clear individual sessions, or delete idle profiles cleanly (with deferred cleanup if WebView2 locks files).
+- **Multi-Window Isolation, Separate Taskbar Icons & Free-Form Split Workspace** — Launch multiple accounts simultaneously in independent windows with distinct Windows Taskbar buttons (`AppUserModelID`) and dynamically rendered original **Muse / Gemini** logos inside a thin circular badge-colored ring on a transparent background (while the Launcher keeps the main app icon), or pair any two distinct accounts side by side in a single **Split Workspace** window. Includes automatic `v1.0.x` profile migration, per-account zoom persistence, and an optional **Open last workspace on startup** toggle.
+- **Force Smooth Animations & WebView2 Performance Tuning** — Built-in **WebView2 Performance** controls in the **About** modal: instant **Force smooth animations (override Windows Off)** via CDP `Emulation.setEmulatedMedia` (`prefers-reduced-motion: no-preference`, enabled by default), instant **Reduced motion**, **Sleep inactive tab** (`TrySuspendAsync`), plus startup flags (`--disable-gpu-vsync`, `--enable-gpu-rasterization` + `--enable-zero-copy`, `--disable-direct-composition`), Windows EcoQoS mitigation, and zero foreground DOM polling overhead.
+- **Isolated Profiles & Fail-Closed Security** — Dedicated WebView2 user-data folders with strict path-traversal guards, in-app `AuthPopupWindow` for Google/Muse OAuth (with regional Google cookie-propagation routes and automatic return to Gemini after `sign_in_no_continue`), explicit session-only confirmation modal for camera/microphone on exact service hosts, fail-closed URI scheme filtering (`mailto:`/`tel:` only), and default-browser routing for external links.
+- **Profile-Aware System Tray, Sound & Windows Toasts** — Dynamic system tray menu listing all accounts and their live running state, background/tray audio alerts (`Assets/mixkit-positive-notification-951.wav`) paired with clickable **Windows Toast Notifications** labeled by account (e.g., `Gemini · Work finished`) that focus the exact profile window, plus single-instance CLI/IPC routing (`--launcher`, `--profile <id>`, `--split <id1>,<id2>`).
+- **Resilient Runtime & Verified Self-Updater** — Automatic detection for missing Microsoft Edge WebView2 Runtime with an Evergreen Bootstrapper download & Retry card, crash-loop-safe process recovery, collapsible **Live Logs** drawer (`Ctrl+L`) with secret redaction, global hotkey (`Ctrl+Alt+M`), and fail-closed SHA-256 **Update & Restart** self-updater via `aozora-kenzu/MuGenAI` GitHub Releases.
 
-## Supported Capabilities
+## CLI Arguments & Shortcuts
 
-| Capability | Muse | Gemini |
-|---|---|---|
-| Official web feature set (WebView2) | Yes | Yes |
-| Isolated portable login profile | Yes | Yes |
-| In-app OAuth sign-in & cookie propagation | Yes | Yes |
-| Explicit camera/microphone approval (exact host) | Yes | Yes |
-| Sanitized downloads to `data/downloads/` | Yes | Yes |
-| Background / tray sound & Windows toast alerts | Yes | Yes |
-| In-page keyboard shortcuts (`Ctrl+1/2/3/R/L/Q`) | Yes | Yes |
-| Automatic WebView2 crash recovery | Yes | Yes |
-| Per-service zoom & session reset | Yes | Yes |
-| Side-by-side Split compare view | Yes | Yes |
+```powershell
+# Open or focus the Launcher dashboard
+.\MuGenAI.exe --launcher
+
+# Launch or focus a specific account profile
+.\MuGenAI.exe --profile gemini-default
+
+# Launch or focus two accounts side by side in Split Workspace
+.\MuGenAI.exe --split=muse-default,gemini-default
+```
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl+1` / `Ctrl+2` | Focus Primary / Secondary pane in a workspace |
+| `Ctrl+R` | Reload active pane |
+| `Ctrl+L` | Toggle collapsible Live Logs drawer |
+| `Ctrl+Q` | Close all workspaces and exit MuGenAI |
+| `Ctrl+Alt+M` | Global show / hide hotkey |
 
 ## Portable Setup & Directory Layout
 
@@ -88,14 +97,17 @@ MuGenAI/
 |-- MuGenAI.exe
 |-- MuGenAI.exe.sha256
 `-- data/
+    |-- profiles.json                # Multi-account registry (IDs, names, colors, order, zoom, last-used)
     |-- settings.json
     |-- window-state.json
     |-- downloads/
+    |-- icons/                       # Dynamic split-workspace taskbar .ico files
     |-- logs/
     |-- updates/
     `-- profiles/
-        |-- muse/
-        `-- gemini/
+        |-- muse/                    # Default Muse account (migrated from v1.0.x)
+        |-- gemini/                  # Default Gemini account (migrated from v1.0.x)
+        `-- gemini-work-a1b2c3/      # Additional isolated accounts (+ taskbar.ico)
 ```
 
 ## Build, Test & Publish from Source
@@ -128,10 +140,10 @@ MuGenAI/
 |   |-- generate-icon.ps1
 |   `-- publish.ps1
 |-- src/
-|   |-- MuGenAI.Core/               # Portable paths, settings, service policy, shortcut mapper, sanitizer, LogHub, UpdateService
-|   `-- MuGenAI.App/                # Avalonia 12 shell, WebView2Host, AuthPopupWindow, toast & desktop services, views
+|   |-- MuGenAI.Core/               # PortablePaths, AccountProfile, ProfileStore, TaskbarIdentityHelper, LaunchArgumentParser, WebView2ArgumentsBuilder, UpdateService
+|   `-- MuGenAI.App/                # Avalonia 12 Launcher & WorkspaceWindow, AppShellCoordinator, ProfileIconGenerator, TaskbarIdentityService, WebView2Host, Tray/Toast/IPC
 |-- tests/
-|   `-- MuGenAI.Core.Tests/         # xUnit core test suite
+|   `-- MuGenAI.Core.Tests/         # xUnit core test suite (33 tests)
 |-- docs/
 |   `-- screenshots/
 `-- .github/

@@ -16,7 +16,10 @@ public sealed class AppSettings
     public bool EnableGpuRasterZeroCopy { get; set; } = false;
     public bool DisableDirectComposition { get; set; } = false;
     public bool ReducedMotion { get; set; } = false;
+    public bool ForceSmoothAnimations { get; set; } = true;
     public bool SleepInactiveTab { get; set; } = false;
+    public bool OpenLastWorkspaceOnStartup { get; set; } = false;
+    public LastWorkspaceState LastWorkspace { get; set; } = new();
     public double ZoomMuse { get; set; } = 1.0;
     public double ZoomGemini { get; set; } = 1.0;
 
@@ -36,6 +39,13 @@ public sealed class AppSettings
 
         return clamped;
     }
+}
+
+public sealed class LastWorkspaceState
+{
+    public bool IsSplit { get; set; } = false;
+    public string? PrimaryProfileId { get; set; }
+    public string? SecondaryProfileId { get; set; }
 }
 
 public sealed class WindowStateData

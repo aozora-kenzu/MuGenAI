@@ -153,6 +153,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     private bool _hostVisible = true;
     private bool _isBackgroundMonitoring;
     private bool _reducedMotion;
+    private bool _forceSmoothAnimations;
     private bool _sleepWhenHidden;
     private bool _pendingInitialize;
     private bool _disposed;
@@ -172,6 +173,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         _settings = settings;
         _zoomFactor = Math.Clamp(initialZoom, 0.5, 2.0);
         _reducedMotion = settings?.ReducedMotion ?? false;
+        _forceSmoothAnimations = settings?.ForceSmoothAnimations ?? true;
         _sleepWhenHidden = settings?.SleepInactiveTab ?? false;
         CurrentUrl = service.HomeUrl;
     }
@@ -308,8 +310,8 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                     ReportStatus($"{Service.DisplayName} loaded.", logToHub: false);
                     if (_isBackgroundMonitoring)
                         ApplyBackgroundMonitoringState();
-                    if (_reducedMotion)
-                        ApplyReducedMotionState();
+                    if (_reducedMotion || _forceSmoothAnimations)
+                        ApplyMotionEmulationState();
                 }
                 else if (e.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled)
                     ReportStatus($"{Service.DisplayName} navigation failed: {e.WebErrorStatus}", isWarning: true);
@@ -324,8 +326,8 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ActivityObserverScript);
 
-            if (_reducedMotion)
-                ApplyReducedMotionState();
+            if (_reducedMotion || _forceSmoothAnimations)
+                ApplyMotionEmulationState();
 
             core.Navigate(Service.HomeUrl);
             IsBrowserReady = true;
@@ -475,7 +477,17 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     public void ApplyReducedMotion(bool enabled)
     {
         _reducedMotion = enabled;
-        ApplyReducedMotionState();
+        if (enabled)
+            _forceSmoothAnimations = false;
+        ApplyMotionEmulationState();
+    }
+
+    public void ApplyForceSmoothAnimations(bool enabled)
+    {
+        _forceSmoothAnimations = enabled;
+        if (enabled)
+            _reducedMotion = false;
+        ApplyMotionEmulationState();
     }
 
     public void SetSleepWhenHidden(bool enabled)
@@ -492,20 +504,19 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         }
     }
 
-    private void ApplyReducedMotionState()
+    private void ApplyMotionEmulationState()
     {
         if (_controller is null || _disposed)
             return;
 
         try
         {
-            var payload = WebView2ArgumentsBuilder.BuildReducedMotionCdpParameters(_reducedMotion);
+            var payload = WebView2ArgumentsBuilder.BuildMotionEmulationCdpParameters(_reducedMotion, _forceSmoothAnimations);
             _ = _controller.CoreWebView2.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia", payload);
-            _logHub?.Info($"[{Service.DisplayName}] Reduced motion {(_reducedMotion ? "enabled" : "disabled")} via CDP.");
         }
         catch (Exception ex)
         {
-            _logHub?.Warn($"[{Service.DisplayName}] Failed to toggle reduced motion: {ex.Message}");
+            _logHub?.Warn($"[{Service.DisplayName}] Failed to apply motion emulation via CDP: {ex.Message}");
         }
     }
 
@@ -728,23 +739,36 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void OnNavigationStarting(object? sender, CoreWebView2NavigationStartingEventArgs e)
     {
-        // Semua navigasi top-level HTTP(S) ke domain di luar layanan dan host OAuth resmi
-        // (termasuk klik pengguna, redirect, maupun navigasi programatik) dibuka di browser default Windows.
-        if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) &&
-            ServicePolicyHelper.ShouldOpenInExternalBrowser(Service, uri))
+        if (Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri))
         {
-            e.Cancel = true;
-            try
+            if (ServicePolicyHelper.ShouldRedirectPostSignInToHome(Service, uri))
             {
-                Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
-                ReportStatus($"Opened external link ({uri.Host}) in default browser.");
+                e.Cancel = true;
+                ReportStatus($"Google sign-in completed; returning to {Service.DisplayName}...");
+                Dispatcher.UIThread.Post(NavigateHome);
+                return;
             }
-            catch (Exception ex)
+
+            // Semua navigasi top-level HTTP(S) ke domain di luar layanan dan host OAuth resmi
+            // (termasuk klik pengguna, redirect, maupun navigasi programatik) dibuka di browser default Windows.
+            if (ServicePolicyHelper.ShouldOpenInExternalBrowser(Service, uri))
             {
-                ReportStatus($"Failed to open external link: {ex.Message}", isError: true);
+                e.Cancel = true;
+                try
+                {
+                    Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+                    ReportStatus($"Opened external link ({uri.Host}) in default browser.");
+                }
+                catch (Exception ex)
+                {
+                    ReportStatus($"Failed to open external link: {ex.Message}", isError: true);
+                }
+                return;
             }
-            return;
         }
+
+        if (_reducedMotion || _forceSmoothAnimations)
+            ApplyMotionEmulationState();
 
         ReportStatus($"Loading {Service.DisplayName}...", logToHub: false);
     }

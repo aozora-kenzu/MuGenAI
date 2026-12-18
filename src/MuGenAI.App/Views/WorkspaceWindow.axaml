@@ -3,7 +3,7 @@
         xmlns:vm="using:MuGenAI.App.ViewModels"
         xmlns:ctrl="using:MuGenAI.App.Controls"
         xmlns:svc="using:MuGenAI.Core.Services"
-        x:Class="MuGenAI.App.Views.MainWindow"
+        x:Class="MuGenAI.App.Views.WorkspaceWindow"
         x:DataType="vm:MainViewModel"
         Title="MuGenAI"
         Icon="avares://MuGenAI/Assets/appicon.png"
@@ -17,7 +17,7 @@
   <Border BorderBrush="{StaticResource BorderMainBrush}" BorderThickness="1">
     <Grid RowDefinitions="Auto,*,Auto">
 
-      <!-- Row 0: Unified Zed-style Header (branding, tabs, toast/drag space, nav/zoom/tools, chrome) -->
+      <!-- Row 0: Unified Zed-style Workspace Header -->
       <Border Grid.Row="0"
               Background="{StaticResource BgPanelBrush}"
               BorderBrush="{StaticResource BorderMutedBrush}"
@@ -25,48 +25,43 @@
               PointerPressed="OnHeaderPointerPressed">
         <Grid ColumnDefinitions="Auto,Auto,*,Auto,Auto" Margin="8,4">
 
-          <!-- App Branding -->
+          <!-- Launcher Shortcut & App Brand -->
           <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="6">
-            <Image Source="avares://MuGenAI/Assets/appicon.png" Width="20" Height="20" />
-            <TextBlock Text="MuGenAI" FontSize="13" FontWeight="Bold"
-                       Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" />
-            <Border Background="{StaticResource BgMainBrush}"
-                    BorderBrush="{StaticResource BorderMutedBrush}"
-                    BorderThickness="1" CornerRadius="4" Padding="5,1" VerticalAlignment="Center">
-              <TextBlock Text="{Binding AppVersionDisplay}" FontSize="10.5"
-                         Foreground="{StaticResource TextMutedBrush}" />
-            </Border>
+            <Button Classes="btn-icon" Click="OnOpenLauncherClick"
+                    ToolTip.Tip="Open MuGenAI Launcher (manage &amp; launch accounts)">
+              <ctrl:HugeIcon IconName="dashboard-square-01" Width="15" Height="15"
+                             Foreground="{StaticResource AccentBlueBrush}" />
+            </Button>
+            <Image Source="avares://MuGenAI/Assets/appicon.png" Width="18" Height="18" />
           </StackPanel>
 
-          <!-- Top Tab Bar (Muse, Gemini, Split) -->
-          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="3" Margin="10,0,0,0" VerticalAlignment="Center">
-            <Button Name="MuseTabButton" Classes="tab" Click="OnMuseTabClick" ToolTip.Tip="Muse (Ctrl+1)">
+          <!-- Active Account Profile Pill(s) (Single or Split Panes) -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0" VerticalAlignment="Center">
+            <Button Name="PrimaryPaneButton" Classes="tab active" Click="OnPrimaryPaneClick"
+                    ToolTip.Tip="Focus left / primary account (Ctrl+1)">
               <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <ctrl:HugeIcon IconName="muse" Width="15" Height="15"
+                <Border Name="PrimaryAccentDot" Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center" />
+                <ctrl:HugeIcon Name="PrimaryServiceIcon" IconName="muse" Width="14" Height="14"
                                Foreground="{StaticResource AccentBlueBrush}" />
-                <TextBlock Text="Muse" VerticalAlignment="Center" />
+                <TextBlock Name="PrimaryPaneLabel" Text="Muse · Default" FontSize="12" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
 
-            <Button Name="GeminiTabButton" Classes="tab" Click="OnGeminiTabClick" ToolTip.Tip="Gemini (Ctrl+2)">
+            <Button Name="SecondaryPaneButton" Classes="tab" IsVisible="False" Click="OnSecondaryPaneClick"
+                    ToolTip.Tip="Focus right account (Ctrl+2)">
               <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <ctrl:HugeIcon IconName="gemini" Width="15" Height="15" />
-                <TextBlock Text="Gemini" VerticalAlignment="Center" />
-              </StackPanel>
-            </Button>
-
-            <Button Name="SplitButton" Classes="tab" Click="OnSplitClick" ToolTip.Tip="Split Compare View (Ctrl+3)">
-              <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <ctrl:HugeIcon IconName="layout-2-column" Width="14" Height="14"
-                               Foreground="{StaticResource TextSecondaryBrush}" />
-                <TextBlock Name="SplitButtonLabel" Text="Split" VerticalAlignment="Center" />
+                <Border Name="SecondaryAccentDot" Width="8" Height="8" CornerRadius="4" VerticalAlignment="Center" />
+                <ctrl:HugeIcon Name="SecondaryServiceIcon" IconName="gemini" Width="14" Height="14"
+                               Foreground="{StaticResource AccentBlueBrush}" />
+                <TextBlock Name="SecondaryPaneLabel" Text="Gemini · Default" FontSize="12" VerticalAlignment="Center" />
               </StackPanel>
             </Button>
           </StackPanel>
 
-          <!-- In-App Toast Pill (di area header agar tidak terhalang airspace WebView2) -->
+          <!-- In-App Header Toast Pill -->
           <Border Grid.Column="2"
-                  IsVisible="{Binding IsToastVisible}"
+                  Name="LocalToastBorder"
+                  IsVisible="False"
                   Background="{StaticResource BgMainBrush}"
                   BorderBrush="{StaticResource BorderMainBrush}"
                   BorderThickness="1"
@@ -76,15 +71,15 @@
                   HorizontalAlignment="Center"
                   VerticalAlignment="Center">
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <ctrl:HugeIcon IconName="{Binding ToastIconName}" Width="13" Height="13"
-                             Foreground="{Binding ToastAccentBrush}" />
-              <TextBlock Text="{Binding ToastText}" FontSize="11.5"
+              <ctrl:HugeIcon Name="LocalToastIcon" IconName="information-circle" Width="13" Height="13"
+                             Foreground="{StaticResource AccentBlueBrush}" />
+              <TextBlock Name="LocalToastText" FontSize="11.5"
                          Foreground="{StaticResource TextPrimaryBrush}"
                          TextTrimming="CharacterEllipsis" MaxWidth="320" />
             </StackPanel>
           </Border>
 
-          <!-- Unified Compact Controls (Navigation, Zoom, Downloads, Clear Session, Live Logs, About) -->
+          <!-- Compact Icon-Only Controls (Navigation, Zoom, Downloads, Clear Session, Live Logs, About) -->
           <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
             <Button Classes="btn-icon" Click="OnBackClick" ToolTip.Tip="Back">
               <ctrl:HugeIcon IconName="arrow-left-01" Width="14" Height="14"
@@ -94,7 +89,7 @@
               <ctrl:HugeIcon IconName="arrow-right-01" Width="14" Height="14"
                              Foreground="{StaticResource TextSecondaryBrush}" />
             </Button>
-            <Button Classes="btn-icon" Click="OnReloadClick" ToolTip.Tip="Reload (Ctrl+R)">
+            <Button Classes="btn-icon" Click="OnReloadClick" ToolTip.Tip="Reload Active Pane (Ctrl+R)">
               <ctrl:HugeIcon IconName="reload" Width="14" Height="14"
                              Foreground="{StaticResource AccentBlueBrush}" />
             </Button>
@@ -109,10 +104,10 @@
               <ctrl:HugeIcon IconName="search-minus" Width="14" Height="14"
                              Foreground="{StaticResource TextSecondaryBrush}" />
             </Button>
-            <TextBlock Text="{Binding ZoomDisplay}" FontSize="10.5"
+            <TextBlock Name="ZoomDisplayText" Text="100%" FontSize="10.5"
                        Foreground="{StaticResource TextMutedBrush}"
                        VerticalAlignment="Center" Margin="2,0"
-                       ToolTip.Tip="Current Zoom Level" />
+                       ToolTip.Tip="Active Account Zoom Level" />
             <Button Classes="btn-icon" Click="OnZoomInClick" ToolTip.Tip="Zoom In">
               <ctrl:HugeIcon IconName="search-add" Width="14" Height="14"
                              Foreground="{StaticResource TextSecondaryBrush}" />
@@ -125,8 +120,8 @@
                              Foreground="{StaticResource AccentBlueBrush}" />
             </Button>
             <Button Classes="btn-icon danger" Click="OnClearSessionClick"
-                    ToolTip.Tip="Clear Session (cookies, cache &amp; sign-in)">
-              <ctrl:HugeIcon IconName="delete-02" Width="14" Height="14"
+                    ToolTip.Tip="Clear Active Account Session (cookies, cache &amp; sign-in)">
+              <ctrl:HugeIcon IconName="logout-01" Width="14" Height="14"
                              Foreground="{StaticResource AccentRedBrush}" />
             </Button>
             <Button Name="LiveLogsToggleButton" Classes="btn-icon" Click="OnToggleLiveLogsClick"
@@ -149,72 +144,25 @@
             <Button Classes="chrome" Click="OnMaximizeClick" ToolTip.Tip="Maximize / Restore">
               <Path Data="M2,2 H12 V12 H2 Z" Stroke="#8b949e" StrokeThickness="1.4" Width="14" Height="14" />
             </Button>
-            <Button Classes="chrome close" Click="OnCloseClick" ToolTip.Tip="Close (Ctrl+Q to Exit)">
+            <Button Classes="chrome close" Click="OnCloseClick" ToolTip.Tip="Close Workspace Window (Ctrl+Q to Exit All)">
               <Path Data="M2,2 L12,12 M12,2 L2,12" Stroke="#8b949e" StrokeThickness="1.4" Width="14" Height="14" />
             </Button>
           </StackPanel>
         </Grid>
       </Border>
 
-      <!-- Row 1: Full-Height Browser Host Area (Muse & Gemini WebView2) + Fallback jika WebView2 Runtime tidak terpasang -->
-      <Grid Grid.Row="1" Background="{StaticResource BgMainBrush}">
-        <Grid Name="BrowserGrid"
-              IsVisible="{Binding !IsWebView2Missing}"
-              ColumnDefinitions="*,0"
-              Background="{StaticResource BgMainBrush}">
-          <Border Grid.Column="0" Name="MuseContainer" Background="{StaticResource BgMainBrush}" />
-          <Border Grid.Column="1" Name="GeminiContainer" Background="{StaticResource BgMainBrush}"
-                  BorderBrush="{StaticResource BorderMutedBrush}" BorderThickness="1,0,0,0" />
-        </Grid>
-
-        <Border IsVisible="{Binding IsWebView2Missing}"
-                Classes="gh-card"
-                MaxWidth="520"
-                Padding="22"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                Background="{StaticResource BgPanelBrush}">
-          <StackPanel Spacing="14">
-            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-              <Border Width="34" Height="34" CornerRadius="6"
-                      Background="{StaticResource AccentRedSoftBrush}"
-                      BorderBrush="{StaticResource AccentRedBrush}" BorderThickness="1">
-                <ctrl:HugeIcon IconName="alert-02" Width="17" Height="17"
-                               Foreground="{StaticResource AccentRedBrush}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-              </Border>
-              <StackPanel Spacing="2" VerticalAlignment="Center">
-                <TextBlock Text="Microsoft Edge WebView2 Runtime Required"
-                           FontSize="14" FontWeight="Bold"
-                           Foreground="{StaticResource TextPrimaryBrush}" />
-                <TextBlock Text="Portable browser host cannot start without WebView2 Runtime."
-                           FontSize="11"
-                           Foreground="{StaticResource TextMutedBrush}" />
-              </StackPanel>
-            </StackPanel>
-
-            <TextBlock Text="{Binding WebView2MissingMessage}"
-                       FontSize="12"
-                       Foreground="{StaticResource TextSecondaryBrush}"
-                       TextWrapping="Wrap"
-                       LineHeight="18" />
-
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,4,0,0">
-              <Button Classes="btn" Content="Retry" MinWidth="82" Click="OnRetryWebView2Click" />
-              <Button Classes="btn btn-primary" MinWidth="188" Click="OnDownloadWebView2Click">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                  <ctrl:HugeIcon IconName="download-01" Width="14" Height="14" Foreground="White" />
-                  <TextBlock Text="Download WebView2 Runtime" VerticalAlignment="Center" />
-                </StackPanel>
-              </Button>
-            </StackPanel>
-          </StackPanel>
-        </Border>
+      <!-- Row 1: Full-Height WebView2 Browser Host Area (Single or Split) -->
+      <Grid Grid.Row="1" Name="BrowserGrid" ColumnDefinitions="*,0" Background="{StaticResource BgMainBrush}">
+        <Border Grid.Column="0" Name="PrimaryContainer" Background="{StaticResource BgMainBrush}" />
+        <Border Grid.Column="1" Name="SecondaryContainer" IsVisible="False"
+                Background="{StaticResource BgMainBrush}"
+                BorderBrush="{StaticResource BorderMutedBrush}" BorderThickness="0" />
       </Grid>
 
       <!-- Row 2: Collapsible Live Logs Drawer -->
       <Border Grid.Row="2"
-              IsVisible="{Binding IsLiveLogsVisible}"
+              Name="LiveLogsDrawer"
+              IsVisible="False"
               Height="170"
               Background="{StaticResource BgDarkBrush}"
               BorderBrush="{StaticResource BorderMainBrush}"
@@ -234,7 +182,7 @@
               </StackPanel>
 
               <TextBlock Grid.Column="1"
-                         Text="{Binding CurrentUrl}"
+                         Name="ActiveUrlText"
                          Classes="muted"
                          Margin="12,0"
                          VerticalAlignment="Center"

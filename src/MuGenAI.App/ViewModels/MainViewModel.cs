@@ -48,7 +48,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _enableGpuRasterZeroCopy = settings.EnableGpuRasterZeroCopy;
         _disableDirectComposition = settings.DisableDirectComposition;
         _reducedMotion = settings.ReducedMotion;
+        _forceSmoothAnimations = settings.ForceSmoothAnimations;
         _sleepInactiveTab = settings.SleepInactiveTab;
+        _openLastWorkspaceOnStartup = settings.OpenLastWorkspaceOnStartup;
 
         _startupDisableGpuVsync = settings.DisableGpuVsync;
         _startupEnableGpuRasterZeroCopy = settings.EnableGpuRasterZeroCopy;
@@ -57,7 +59,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var infoVer = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)
-            ?? "1.0.2";
+            ?? "1.1.0";
         var plusIdx = infoVer.IndexOf('+');
         AppVersion = plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
 
@@ -100,7 +102,9 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _enableGpuRasterZeroCopy;
     [ObservableProperty] private bool _disableDirectComposition;
     [ObservableProperty] private bool _reducedMotion;
+    [ObservableProperty] private bool _forceSmoothAnimations;
     [ObservableProperty] private bool _sleepInactiveTab;
+    [ObservableProperty] private bool _openLastWorkspaceOnStartup;
     [ObservableProperty] private bool _isWebView2Missing;
     [ObservableProperty] private string _webView2MissingMessage = "Microsoft Edge WebView2 Runtime is required to display Muse and Gemini.";
     [ObservableProperty] private string _statusText = "Ready.";
@@ -118,6 +122,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public Func<Task>? CheckForUpdatesHandler { get; set; }
     public Func<Task>? UpdateAndRestartHandler { get; set; }
     public Action<bool>? ReducedMotionChangedHandler { get; set; }
+    public Action<bool>? ForceSmoothAnimationsChangedHandler { get; set; }
     public Action<bool>? SleepInactiveTabChangedHandler { get; set; }
     public Action? RestartAppHandler { get; set; }
 
@@ -225,8 +230,19 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     partial void OnReducedMotionChanged(bool value)
     {
         Settings.ReducedMotion = value;
+        if (value && ForceSmoothAnimations)
+            ForceSmoothAnimations = false;
         SaveSettings();
         ReducedMotionChangedHandler?.Invoke(value);
+    }
+
+    partial void OnForceSmoothAnimationsChanged(bool value)
+    {
+        Settings.ForceSmoothAnimations = value;
+        if (value && ReducedMotion)
+            ReducedMotion = false;
+        SaveSettings();
+        ForceSmoothAnimationsChangedHandler?.Invoke(value);
     }
 
     partial void OnSleepInactiveTabChanged(bool value)
@@ -234,6 +250,12 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         Settings.SleepInactiveTab = value;
         SaveSettings();
         SleepInactiveTabChangedHandler?.Invoke(value);
+    }
+
+    partial void OnOpenLastWorkspaceOnStartupChanged(bool value)
+    {
+        Settings.OpenLastWorkspaceOnStartup = value;
+        SaveSettings();
     }
 
     public void TriggerRestartApp() => RestartAppHandler?.Invoke();

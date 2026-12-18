@@ -50,6 +50,21 @@
     <Setter Property="CornerRadius" Value="8" />
   </Style>
 
+  <Style Selector="Border.profile-card">
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.profile-card:pointerover">
+    <Setter Property="BorderBrush" Value="#484f58" />
+  </Style>
+  <Style Selector="Border.profile-card.dragging">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}" />
+    <Setter Property="Opacity" Value="0.82" />
+    <Setter Property="Cursor" Value="SizeNorthSouth" />
+  </Style>
+  <Style Selector="Border.profile-card:pointerover Grid.drag-grip">
+    <Setter Property="Opacity" Value="0.85" />
+  </Style>
+
   <Style Selector="Border.gh-subcard">
     <Setter Property="Background" Value="{StaticResource BgMainBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource BorderMutedBrush}" />
@@ -202,5 +217,36 @@
     <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
     <Setter Property="FontSize" Value="11.5" />
     <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+  </Style>
+
+  <Style Selector="TextBox.gh-input">
+    <Setter Property="Background" Value="{StaticResource BgMainBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderMainBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,7" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="12" />
+  </Style>
+  <Style Selector="TextBox.gh-input:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}" />
+    <Setter Property="Background" Value="{StaticResource BgMainBrush}" />
+  </Style>
+
+  <Style Selector="ComboBox.gh-combo">
+    <Setter Property="Background" Value="{StaticResource BgMainBrush}" />
+    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource BorderMainBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="10,5" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="FontFamily" Value="{StaticResource MonoFont}" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+  <Style Selector="ComboBox.gh-combo:pointerover /template/ Border#Background">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBlueBrush}" />
+    <Setter Property="Background" Value="{StaticResource BgPanelBrush}" />
   </Style>
 </Styles>

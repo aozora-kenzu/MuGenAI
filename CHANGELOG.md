@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-18
+Multi-account Launcher, separate taskbar ring icons & smooth animations.
+
+### Added
+- **MuGenAI Launcher (`LauncherWindow`, `ProfileEditorWindow`)** — Built-in multi-account GitHub Dark dashboard for creating, editing, reordering, and managing unlimited isolated **Muse** and **Gemini** WebView2 profiles (`+ Add Account`, quick-add `+ Muse` / `+ Gemini`, service filter tabs `All` / `Muse` / `Gemini`, borderless `28px` service icons, live `Running` / `Idle` status badges, last-used timestamps, per-account **Launch/Focus**, **Edit**, **Clear Session**, and **Delete**).
+- **Drag-to-Reorder Account Cards (`LauncherWindow`, `ProfileStore`, `AppShellCoordinator`)** — Drag and drop account cards vertically with the mouse cursor (6-dot grip, lifted drag visual, blue insertion line, edge auto-scroll, `Esc` cancel); the updated order persists atomically in `data/profiles.json` and syncs across filters, Split selectors, and the System Tray menu.
+- **Multi-Window Isolated Workspaces & Free-Form Split Workspace (`WorkspaceWindow`, `AppShellCoordinator`)** — Open multiple Muse and Gemini accounts simultaneously in separate windows with isolated `CoreWebView2Environment` folders under `data/profiles/<folder>/`, or pair any two distinct accounts side by side (e.g., `Muse + Gemini`, `Gemini Work + Gemini Personal`, or `Muse A + Muse B`).
+- **Separate Taskbar Buttons & Dynamic Profile Ring Icons (`TaskbarIdentityService`, `ProfileIconGenerator`, `TaskbarIdentityHelper`)** — Assigns a distinct Windows `AppUserModelID` and relaunch metadata (`--profile` / `--split`) to each open account window so profiles never stack under the Launcher on the Windows Taskbar. Each workspace dynamically renders the original **Muse** or 4-color **Gemini** logo inside a thin circular badge-colored ring on a transparent background (or a dual-colored split circular ring for Split Workspace) and updates live when edited, while the Launcher retains the main app icon.
+- **Force Smooth Animations Override (`WebView2Host`, `WebView2ArgumentsBuilder`, `AboutWindow`)** — Added an instant **Force smooth animations (override Windows Off)** toggle in **About → WebView2 Performance** (enabled by default, mutually exclusive with **Reduced motion**) that applies CDP `Emulation.setEmulatedMedia` (`prefers-reduced-motion: no-preference`) so Gemini/Muse thinking and streaming animations stay smooth even when Windows *Animation effects* is turned Off.
+- **Multi-Account Migration, CLI/IPC & Startup Routing (`ProfileStore`, `LaunchArgumentParser`, `SingleInstanceService`)** — Automatically migrates existing `v1.0.x` `data/profiles/muse` and `data/profiles/gemini` profiles into `data/profiles.json` with zero login loss, adds **Open last workspace on startup**, supports CLI/IPC routing (`--launcher`, `--profile <id>`, `--split <id1>,<id2>`), and queues deferred cleanup (`PendingDeletedFolders`) for WebView2-locked deleted folders.
+
+### Changed
+- **Profile-Aware System Tray & Windows Toast Notifications (`TrayIconService`, `WindowsToastService`)** — Dynamic tray menu listing every account with live `Running` indicators; Windows Toast notifications include exact account titles (e.g., `Gemini · Work finished`) with WinRT-safe tag lengths and click routing directly to the triggering profile window.
+- **Expanded Google OAuth & Post-Sign-In Routing (`ServicePolicyHelper`, `WebView2Host`)** — Added regional Google auth hosts (`accounts.google.*`, `myaccount.google.*`, `consent.google.*`) and automatic return to `gemini.google.com/app` when Google redirects to `myaccount.google.com/?utm_source=sign_in_no_continue`.
+- **About Modal Layout (`AboutWindow.axaml`)** — Widened the About modal to `600px` with wrapped 2-column checkbox grids so all performance and update toggles display without truncation.
+
 ## [1.0.2] - 2026-12-17
 WebView2 Performance settings, custom notification WAV, and audio fixes.
 

@@ -1,11 +1,7 @@
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
-using MuGenAI.App.Browser;
 using MuGenAI.App.Services;
-using MuGenAI.App.ViewModels;
-using MuGenAI.App.Views;
 using MuGenAI.Core.Paths;
 using MuGenAI.Core.Services;
 
@@ -13,7 +9,7 @@ namespace MuGenAI.App;
 
 public partial class App : Application
 {
-    private UpdateCoordinator? _updateCoordinator;
+    private AppShellCoordinator? _coordinator;
 
     public override void Initialize() => AvaloniaXamlLoader.Load(this);
 
@@ -26,31 +22,12 @@ public partial class App : Application
 
             var settingsStore = new SettingsStore(paths);
             var settings = settingsStore.LoadSettings();
+            var profileStore = new ProfileStore(paths);
             var logHub = new LogHub(paths);
-            logHub.Info("MuGenAI starting in portable mode.");
+            logHub.Info("MuGenAI starting in portable multi-account mode (WebView2).");
 
-            var viewModel = new MainViewModel(paths, settingsStore, settings, logHub);
-            var hostManager = new BrowserHostManager(paths, logHub, settings);
-            var windowStateService = new WindowStateService(settingsStore, logHub);
-            var trayService = new TrayIconService(logHub);
-
-            var mainWindow = new MainWindow(viewModel, hostManager, windowStateService, trayService);
-            _updateCoordinator = new UpdateCoordinator(
-                viewModel,
-                new UpdateService(),
-                mainWindow.RequestExit);
-
-            mainWindow.Opened += (_, _) => _updateCoordinator?.ScheduleStartupCheckIfEnabled();
-            mainWindow.Closed += (_, _) =>
-            {
-                _updateCoordinator?.Dispose();
-                _updateCoordinator = null;
-            };
-
-            desktop.MainWindow = mainWindow;
-            desktop.ShutdownMode = ShutdownMode.OnMainWindowClose;
-
-            Program.SingleInstance?.StartListening(mainWindow.FocusFromSecondInstance);
+            _coordinator = new AppShellCoordinator(desktop, paths, settingsStore, profileStore, settings, logHub);
+            _coordinator.Start(Program.InitialLaunchRequest);
         }
 
         base.OnFrameworkInitializationCompleted();

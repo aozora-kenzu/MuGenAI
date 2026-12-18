@@ -6,7 +6,7 @@
         x:DataType="vm:MainViewModel"
         Title="About MuGenAI"
         Icon="avares://MuGenAI/Assets/appicon.png"
-        Width="560"
+        Width="600"
         SizeToContent="Height"
         CanResize="False"
         ShowInTaskbar="False"
@@ -70,12 +70,23 @@
             </StackPanel>
           </Grid>
 
-          <WrapPanel Orientation="Horizontal" ItemSpacing="14" LineSpacing="4">
-            <CheckBox Content="Check updates on startup" IsChecked="{Binding CheckUpdatesOnStartup}" />
-            <CheckBox Content="Close button minimizes to tray" IsChecked="{Binding CloseToTray}" />
-            <CheckBox Content="Background / tray sound alerts" IsChecked="{Binding EnableSoundNotifications}" />
-            <CheckBox Content="Windows toast notifications" IsChecked="{Binding EnableToastNotifications}" />
-          </WrapPanel>
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+            <CheckBox Grid.Row="0" Grid.Column="0" IsChecked="{Binding CheckUpdatesOnStartup}">
+              <TextBlock Text="Check updates on startup" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Grid.Row="0" Grid.Column="1" IsChecked="{Binding CloseToTray}">
+              <TextBlock Text="Close button minimizes to tray" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Grid.Row="1" Grid.Column="0" IsChecked="{Binding OpenLastWorkspaceOnStartup}">
+              <TextBlock Text="Open last workspace on startup" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Grid.Row="1" Grid.Column="1" IsChecked="{Binding EnableSoundNotifications}">
+              <TextBlock Text="Background / tray sound alerts" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Grid.Row="2" Grid.Column="0" IsChecked="{Binding EnableToastNotifications}">
+              <TextBlock Text="Windows toast notifications" TextWrapping="Wrap" />
+            </CheckBox>
+          </Grid>
         </StackPanel>
       </Border>
 
@@ -97,32 +108,43 @@
                     ToolTip.Tip="Save settings and restart MuGenAI to apply startup WebView2 flags" />
           </Grid>
 
-          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+          <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="4">
             <CheckBox Grid.Row="0" Grid.Column="0"
-                      Content="Disable GPU VSync (fix 30fps lock)"
                       IsChecked="{Binding DisableGpuVsync}"
-                      ToolTip.Tip="Adds --disable-gpu-vsync to prevent 60Hz -> 30fps half-rate VSync lock on embedded WebView2 (restart required)." />
+                      ToolTip.Tip="Adds --disable-gpu-vsync to prevent 60Hz -> 30fps half-rate VSync lock on embedded WebView2 (restart required).">
+              <TextBlock Text="Disable GPU VSync (fix 30fps lock)" TextWrapping="Wrap" />
+            </CheckBox>
             <CheckBox Grid.Row="0" Grid.Column="1"
-                      Content="GPU raster &amp; zero-copy"
                       IsChecked="{Binding EnableGpuRasterZeroCopy}"
-                      ToolTip.Tip="Adds --enable-gpu-rasterization --enable-zero-copy for faster GPU texture transfers (restart required)." />
+                      ToolTip.Tip="Adds --enable-gpu-rasterization --enable-zero-copy for faster GPU texture transfers (restart required).">
+              <TextBlock Text="GPU raster &amp; zero-copy" TextWrapping="Wrap" />
+            </CheckBox>
 
             <CheckBox Grid.Row="1" Grid.Column="0"
-                      Content="Disable DirectComposition"
                       IsChecked="{Binding DisableDirectComposition}"
-                      ToolTip.Tip="Adds --disable-direct-composition as a compatibility fallback if DWM composition stutters on iGPU (restart required)." />
+                      ToolTip.Tip="Adds --disable-direct-composition as a compatibility fallback if DWM composition stutters on iGPU (restart required).">
+              <TextBlock Text="Disable DirectComposition" TextWrapping="Wrap" />
+            </CheckBox>
             <CheckBox Grid.Row="1" Grid.Column="1"
-                      Content="Reduced motion (instant)"
                       IsChecked="{Binding ReducedMotion}"
-                      ToolTip.Tip="Sends prefers-reduced-motion: reduce via CDP to lighten Thinking/streaming animations immediately." />
+                      ToolTip.Tip="Sends prefers-reduced-motion: reduce via CDP to lighten Thinking/streaming animations immediately.">
+              <TextBlock Text="Reduced motion (instant)" TextWrapping="Wrap" />
+            </CheckBox>
 
             <CheckBox Grid.Row="2" Grid.Column="0"
-                      Content="Sleep inactive tab (instant)"
                       IsChecked="{Binding SleepInactiveTab}"
-                      ToolTip.Tip="Suspends the hidden Muse or Gemini tab via WebView2 TrySuspendAsync to save CPU &amp; RAM (non-Split mode)." />
-            <TextBlock Grid.Row="2" Grid.Column="1"
+                      ToolTip.Tip="Suspends the hidden Muse or Gemini tab via WebView2 TrySuspendAsync to save CPU &amp; RAM (non-Split mode).">
+              <TextBlock Text="Sleep inactive tab (instant)" TextWrapping="Wrap" />
+            </CheckBox>
+            <CheckBox Grid.Row="2" Grid.Column="1"
+                      IsChecked="{Binding ForceSmoothAnimations}"
+                      ToolTip.Tip="Overrides prefers-reduced-motion to no-preference via CDP Emulation.setEmulatedMedia so in-app animations stay smooth even when Windows Animation effects is Off (instant).">
+              <TextBlock Text="Force smooth animations (override Windows Off)" TextWrapping="Wrap" />
+            </CheckBox>
+
+            <TextBlock Grid.Row="3" Grid.Column="0" Grid.ColumnSpan="2"
                        IsVisible="{Binding RequiresPerformanceRestart}"
-                       Text="Restart required for flag changes."
+                       Text="Restart required for startup flag changes."
                        FontSize="10.5"
                        Foreground="{StaticResource AccentYellowBrush}"
                        VerticalAlignment="Center" />
