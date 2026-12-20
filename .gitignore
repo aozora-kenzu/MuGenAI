@@ -31,6 +31,7 @@ PLAN.md
 REVIEW.md
 CODE_REVIEW.md
 RELEASE_NOTES.md
+TEMUAN_BUG.md
 *.nupkg
 *.snupkg
 *.log

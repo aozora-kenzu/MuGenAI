@@ -11,8 +11,8 @@ using MuGenAI.Core.Services;
 
 namespace MuGenAI.App.Services;
 
-// Central coordinator for MuGenAI v1.1.0 multi-account Launcher + Multi-Window WebView2 lifecycle.
-// Owns ProfileStore, LauncherWindow, all open WorkspaceWindows, Tray, Windows Toasts, Global Hotkey, and Updater.
+// Koordinator utama lifecycle MuGenAI Launcher multi-akun + banyak jendela WebView2.
+// Mengelola ProfileStore, LauncherWindow, seluruh WorkspaceWindow terbuka, Tray, Windows Toast, Global Hotkey, dan Updater.
 public sealed class AppShellCoordinator
 {
     private readonly IClassicDesktopStyleApplicationLifetime _desktop;
@@ -642,14 +642,17 @@ public sealed class AppShellCoordinator
             try
             {
                 _shellVm.SaveSettings();
-                Program.SingleInstance?.ReleaseForRestart();
 
-                Process.Start(new ProcessStartInfo(exePath)
+                // Jalankan proses pengganti terlebih dahulu sebelum melepas mutex/IPC agar instance lama tetap terlindungi jika gagal.
+                var started = Process.Start(new ProcessStartInfo(exePath)
                 {
                     WorkingDirectory = _paths.BaseDirectory,
                     UseShellExecute = true
                 });
+                if (started is null)
+                    throw new InvalidOperationException("Failed to start replacement MuGenAI process.");
 
+                Program.SingleInstance?.ReleaseForRestart();
                 _logHub.Info("Restarting MuGenAI to apply WebView2 performance settings...");
                 RequestExit();
             }
@@ -679,7 +682,7 @@ public sealed class AppShellCoordinator
                 }
                 catch
                 {
-                    // Ignore individual window close errors during exit.
+                    // Abaikan error penutupan jendela individual saat proses keluar.
                 }
             }
 

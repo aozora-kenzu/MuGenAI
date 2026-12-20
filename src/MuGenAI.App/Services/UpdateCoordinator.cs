@@ -175,7 +175,7 @@ public sealed class UpdateCoordinator : IDisposable
                 }
             });
 
-            var stagedPath = await _updateService.DownloadAndVerifyUpdateAsync(
+            var verifiedPackage = await _updateService.DownloadAndVerifyUpdatePackageAsync(
                 release,
                 _vm.Paths.UpdatesDirectory,
                 progress,
@@ -184,21 +184,23 @@ public sealed class UpdateCoordinator : IDisposable
             if (token.IsCancellationRequested || IsDisposed)
                 return;
 
-            _vm.LogHub.Info($"Verified update binary at {Path.GetFileName(stagedPath)}. Launching updater...");
+            _vm.LogHub.Info($"Verified update binary at {Path.GetFileName(verifiedPackage.StagedPath)}. Launching updater...");
             await PostUiSafeAsync(() =>
             {
                 _vm.UpdateStatusMessage = "Restarting to apply verified update...";
                 _vm.ShowToast("Applying verified update and restarting...", ToastLevel.Success);
             }).ConfigureAwait(false);
 
-            // Lepaskan single-instance mutex sebelum proses baru diluncurkan oleh skrip updater.
-            Program.SingleInstance?.ReleaseForRestart();
-
+            // Jalankan skrip updater terlebih dahulu dengan hash SHA-256 terverifikasi agar instance lama tidak melepas lock jika gagal.
             UpdateService.LaunchSelfReplaceUpdater(
                 Environment.ProcessId,
                 currentExe,
-                stagedPath,
-                _vm.Paths.UpdatesDirectory);
+                verifiedPackage.StagedPath,
+                _vm.Paths.UpdatesDirectory,
+                verifiedPackage.ExpectedSha256);
+
+            // Lepaskan mutex di UI thread (thread pemilik mutex dari Program.Main) setelah updater dipastikan berjalan.
+            await PostUiSafeAsync(() => Program.SingleInstance?.ReleaseForRestart()).ConfigureAwait(false);
 
             _requestCleanExit();
         }

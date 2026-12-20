@@ -74,6 +74,9 @@ public sealed class AuthPopupWindow : Window
         private NativeWindowHelper.HostWindowSubclass? _subclass;
         private IntPtr _hwnd;
         private bool _creating;
+        private int _disposed;
+
+        private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
         public PopupWebViewHost(
             ServiceDefinition service,
@@ -119,6 +122,7 @@ public sealed class AuthPopupWindow : Window
 
         public void DisposeController()
         {
+            Interlocked.Exchange(ref _disposed, 1);
             _readyTcs.TrySetResult(null);
             if (_controller is not null)
             {
@@ -136,13 +140,28 @@ public sealed class AuthPopupWindow : Window
 
         private async Task InitializeControllerAsync()
         {
-            if (_creating || _hwnd == IntPtr.Zero)
+            if (IsDisposed || _creating || _hwnd == IntPtr.Zero)
                 return;
 
             _creating = true;
             try
             {
-                _controller = await _environment.CreateCoreWebView2ControllerAsync(_hwnd);
+                var controller = await _environment.CreateCoreWebView2ControllerAsync(_hwnd);
+                if (IsDisposed || _hwnd == IntPtr.Zero)
+                {
+                    try
+                    {
+                        controller.Close();
+                    }
+                    catch
+                    {
+                        // Abaikan error saat menutup controller yang baru terbentuk setelah popup ditutup
+                    }
+                    _readyTcs.TrySetResult(null);
+                    return;
+                }
+
+                _controller = controller;
                 _controller.DefaultBackgroundColor = NativeWindowHelper.WebViewDarkBackground;
                 var core = _controller.CoreWebView2;
                 core.Settings.IsStatusBarEnabled = false;
@@ -192,6 +211,9 @@ public sealed class AuthPopupWindow : Window
                 OpenExternalInDefaultBrowser(uri);
                 return;
             }
+
+            if (IsDisposed)
+                return;
 
             if (ServicePolicyHelper.ShouldOpenInAuthPopup(_service, uri) && _controller is not null)
             {
@@ -270,7 +292,7 @@ public sealed class AuthPopupWindow : Window
 
         private void SyncBounds()
         {
-            if (_controller is null || _hwnd == IntPtr.Zero)
+            if (IsDisposed || _controller is null || _hwnd == IntPtr.Zero)
                 return;
 
             try

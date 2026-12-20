@@ -156,7 +156,9 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     private bool _forceSmoothAnimations;
     private bool _sleepWhenHidden;
     private bool _pendingInitialize;
-    private bool _disposed;
+    private int _disposed;
+
+    private bool IsDisposed => Volatile.Read(ref _disposed) != 0;
 
     public WebView2Host(
         ServiceDefinition service,
@@ -213,7 +215,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         _subclass = new NativeWindowHelper.HostWindowSubclass(_hwnd, SyncBounds);
 
         // Jika tab sudah diminta aktif sebelum HWND selesai dibuat, lanjutkan lazy-init sekarang.
-        if (_pendingInitialize && !IsBrowserReady && !_disposed)
+        if (_pendingInitialize && !IsBrowserReady && !IsDisposed)
             Dispatcher.UIThread.Post(() => _ = EnsureInitializedAsync());
 
         return new PlatformHandle(_hwnd, "HWND");
@@ -235,7 +237,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     public async Task<bool> EnsureInitializedAsync()
     {
-        if (_disposed)
+        if (IsDisposed)
             return false;
 
         if (IsBrowserReady)
@@ -253,7 +255,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
         await _initLock.WaitAsync();
         try
         {
-            if (_disposed)
+            if (IsDisposed)
                 return false;
 
             if (IsBrowserReady)
@@ -280,10 +282,24 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                 _logHub?.Info($"[{Service.DisplayName}] WebView2 args: {browserArgs}");
             }
 
-            if (_disposed || _hwnd == IntPtr.Zero)
+            if (IsDisposed || _hwnd == IntPtr.Zero)
                 return false;
 
-            _controller = await _environment.CreateCoreWebView2ControllerAsync(_hwnd);
+            var controller = await _environment.CreateCoreWebView2ControllerAsync(_hwnd);
+            if (IsDisposed || _hwnd == IntPtr.Zero)
+            {
+                try
+                {
+                    controller.Close();
+                }
+                catch
+                {
+                    // Abaikan error saat menutup controller yang baru dibuat setelah host ditutup
+                }
+                return false;
+            }
+
+            _controller = controller;
             _controller.DefaultBackgroundColor = NativeWindowHelper.WebViewDarkBackground;
             _controller.AcceleratorKeyPressed += OnAcceleratorKeyPressed;
             var core = _controller.CoreWebView2;
@@ -325,6 +341,12 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             core.ProcessFailed += OnProcessFailed;
 
             await core.AddScriptToExecuteOnDocumentCreatedAsync(ActivityObserverScript);
+
+            if (IsDisposed || _controller is null || _hwnd == IntPtr.Zero)
+            {
+                CloseController();
+                return false;
+            }
 
             if (_reducedMotion || _forceSmoothAnimations)
                 ApplyMotionEmulationState();
@@ -443,7 +465,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     public void RefreshBounds()
     {
-        if (_disposed)
+        if (IsDisposed)
             return;
 
         SyncBounds();
@@ -452,7 +474,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     public void NotifyWindowMoved()
     {
-        if (_controller is null || _disposed || _hwnd == IntPtr.Zero || !_hostVisible)
+        if (_controller is null || IsDisposed || _hwnd == IntPtr.Zero || !_hostVisible)
             return;
 
         try
@@ -506,7 +528,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void ApplyMotionEmulationState()
     {
-        if (_controller is null || _disposed)
+        if (_controller is null || IsDisposed)
             return;
 
         try
@@ -522,7 +544,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void ScheduleSuspendIfHidden(bool immediate = false)
     {
-        if (!IsBrowserReady || _controller is null || _disposed || _hostVisible || !_sleepWhenHidden)
+        if (!IsBrowserReady || _controller is null || IsDisposed || _hostVisible || !_sleepWhenHidden)
             return;
 
         CancelPendingSuspend();
@@ -537,12 +559,12 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
                 if (!immediate)
                     await Task.Delay(1500, token).ConfigureAwait(false);
 
-                if (token.IsCancellationRequested || _disposed)
+                if (token.IsCancellationRequested || IsDisposed)
                     return;
 
                 await Dispatcher.UIThread.InvokeAsync(async () =>
                 {
-                    if (token.IsCancellationRequested || _disposed || _hostVisible || !_sleepWhenHidden || _controller is null)
+                    if (token.IsCancellationRequested || IsDisposed || _hostVisible || !_sleepWhenHidden || _controller is null)
                         return;
 
                     try
@@ -570,7 +592,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void ResumeIfSuspended()
     {
-        if (_controller is null || _disposed)
+        if (_controller is null || IsDisposed)
             return;
 
         try
@@ -607,7 +629,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void ApplyBackgroundMonitoringState()
     {
-        if (!IsBrowserReady || _controller is null || _disposed)
+        if (!IsBrowserReady || _controller is null || IsDisposed)
             return;
 
         var flag = _isBackgroundMonitoring ? "true" : "false";
@@ -671,15 +693,14 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     public void Dispose()
     {
-        if (_disposed)
+        if (Interlocked.Exchange(ref _disposed, 1) != 0)
             return;
 
-        _disposed = true;
         CloseController();
         _subclass?.Dispose();
         _subclass = null;
         NativeWindowHelper.SafeDestroyWindow(ref _hwnd);
-        _initLock.Dispose();
+        // Jangan dispose _initLock di sini agar EnsureInitializedAsync() yang masih berjalan tidak melempar ObjectDisposedException.
     }
 
     private void CloseController()
@@ -702,7 +723,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
 
     private void SyncBounds()
     {
-        if (_controller is null || _disposed || _hwnd == IntPtr.Zero)
+        if (_controller is null || IsDisposed || _hwnd == IntPtr.Zero)
             return;
 
         try
@@ -1011,21 +1032,17 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
     {
         ReportStatus($"{Service.DisplayName} browser process failed: {e.ProcessFailedKind}", isError: true);
 
-        if (_disposed)
+        if (IsDisposed)
             return;
 
-        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+        var action = WebView2RecoveryPolicy.ResolveAction(e.ProcessFailedKind.ToString());
+        if (action == WebView2RecoveryAction.Reinitialize)
         {
             CloseController();
             _environment = null;
 
-            var now = DateTimeOffset.UtcNow;
-            while (_recentAutoRecoveries.Count > 0 && now - _recentAutoRecoveries.Peek() > TimeSpan.FromSeconds(30))
-                _recentAutoRecoveries.Dequeue();
-
-            if (_recentAutoRecoveries.Count < 2)
+            if (WebView2RecoveryPolicy.TryConsumeRecoverySlot(_recentAutoRecoveries, DateTimeOffset.UtcNow))
             {
-                _recentAutoRecoveries.Enqueue(now);
                 ReportStatus($"Recovering {Service.DisplayName} WebView2 process...", isWarning: true);
                 Dispatcher.UIThread.Post(() => _ = EnsureInitializedAsync());
             }
@@ -1036,13 +1053,21 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             return;
         }
 
-        if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+        if (action == WebView2RecoveryAction.Reload)
         {
-            Dispatcher.UIThread.Post(() =>
+            if (WebView2RecoveryPolicy.TryConsumeRecoverySlot(_recentAutoRecoveries, DateTimeOffset.UtcNow))
             {
-                if (!_disposed)
-                    Reload();
-            });
+                ReportStatus($"Reloading {Service.DisplayName} after {e.ProcessFailedKind}...", isWarning: true);
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (!IsDisposed)
+                        Reload();
+                });
+            }
+            else
+            {
+                ReportStatus($"{Service.DisplayName} renderer failed repeatedly. Click Reload or Home to recover.", isError: true);
+            }
         }
     }
 

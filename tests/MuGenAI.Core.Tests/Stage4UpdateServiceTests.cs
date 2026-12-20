@@ -137,6 +137,87 @@ public sealed class Stage4UpdateServiceTests : IDisposable
             updater.CheckForUpdatesAsync("1.0.0", cts.Token));
     }
 
+    [Fact]
+    public async Task DownloadAndVerifyUpdatePackageAsync_ReturnsStagedPathAndVerifiedHash()
+    {
+        var payload = Encoding.UTF8.GetBytes("MUGENAI-VERIFIED-PACKAGE-PAYLOAD");
+        var validHash = Convert.ToHexStringLower(SHA256.HashData(payload));
+        var exeUrl = new UriBuilder("https", "localhost", 443, "/release/MuGenAI.exe").Uri.AbsoluteUri;
+        var shaUrl = new UriBuilder("https", "localhost", 443, "/release/MuGenAI.exe.sha256").Uri.AbsoluteUri;
+
+        using var handler = new FakeHttpHandler(req =>
+        {
+            var path = req.RequestUri?.AbsolutePath ?? string.Empty;
+            if (path.EndsWith("MuGenAI.exe", StringComparison.OrdinalIgnoreCase))
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(payload) };
+            if (path.EndsWith("MuGenAI.exe.sha256", StringComparison.OrdinalIgnoreCase))
+                return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent($"{validHash.ToUpperInvariant()}  MuGenAI.exe") };
+            return new HttpResponseMessage(HttpStatusCode.NotFound);
+        });
+
+        using var httpClient = new HttpClient(handler);
+        using var updater = new UpdateService(httpClient);
+
+        var release = new AppUpdateCheckResult
+        {
+            Success = true,
+            UpdateAvailable = true,
+            LatestVersion = "1.1.2",
+            ExeDownloadUrl = exeUrl,
+            ChecksumDownloadUrl = shaUrl
+        };
+
+        var pkg = await updater.DownloadAndVerifyUpdatePackageAsync(release, _tempDir);
+        Assert.True(File.Exists(pkg.StagedPath));
+        Assert.Equal(validHash, pkg.ExpectedSha256);
+    }
+
+    [Fact]
+    public void BuildSelfReplaceScript_WithExpectedSha256_VerifiesHashBeforeAndAfterMove()
+    {
+        const string expectedHash = "a90207131cd330c46b90c177dcb8c11122c4985746d25e04ed5a4cfcd4022c77";
+        var script = UpdateService.BuildSelfReplaceScript(
+            currentPid: 9876,
+            currentExePath: @"C:\Portable\MuGenAI\MuGenAI.exe",
+            stagedExePath: @"C:\Portable\MuGenAI\data\updates\MuGenAI-v1.1.2.exe.new",
+            expectedSha256: expectedHash.ToUpperInvariant());
+
+        Assert.Contains($"set \"EXPECTED_SHA256={expectedHash}\"", script);
+        Assert.Contains("goto verify_staged_hash", script);
+        Assert.Contains(":verify_staged_hash", script);
+        Assert.Contains("certutil -hashfile \"%NEW_EXE%\" SHA256", script);
+        Assert.Contains("certutil -hashfile \"%CUR_EXE%\" SHA256", script);
+        Assert.Contains("if /I not \"%INSTALLED_SHA256%\"==\"%EXPECTED_SHA256%\" goto rollback_exe", script);
+        Assert.True(script.All(ch => ch <= 127));
+        Assert.DoesNotContain("\n", script.Replace("\r\n", string.Empty));
+
+        Assert.Throws<ArgumentException>(() =>
+            UpdateService.BuildSelfReplaceScript(
+                currentPid: 9876,
+                currentExePath: @"C:\Portable\MuGenAI\MuGenAI.exe",
+                stagedExePath: @"C:\Portable\MuGenAI\data\updates\MuGenAI-v1.1.2.exe.new",
+                expectedSha256: "invalid-hash"));
+    }
+
+    [Fact]
+    public void WebView2RecoveryPolicy_ResolvesActionsAndEnforcesRateLimit()
+    {
+        Assert.Equal(WebView2RecoveryAction.Reinitialize, WebView2RecoveryPolicy.ResolveAction("BrowserProcessExited"));
+        Assert.Equal(WebView2RecoveryAction.Reload, WebView2RecoveryPolicy.ResolveAction("RenderProcessExited"));
+        Assert.Equal(WebView2RecoveryAction.Reload, WebView2RecoveryPolicy.ResolveAction("RenderProcessUnresponsive"));
+        Assert.Equal(WebView2RecoveryAction.Reload, WebView2RecoveryPolicy.ResolveAction("FrameRenderProcessExited"));
+        Assert.Equal(WebView2RecoveryAction.None, WebView2RecoveryPolicy.ResolveAction("GpuProcessExited"));
+        Assert.Equal(WebView2RecoveryAction.None, WebView2RecoveryPolicy.ResolveAction("UtilityProcessExited"));
+        Assert.Equal(WebView2RecoveryAction.None, WebView2RecoveryPolicy.ResolveAction(null));
+
+        var history = new Queue<DateTimeOffset>();
+        var t0 = new DateTimeOffset(2026, 12, 21, 0, 0, 0, TimeSpan.Zero);
+        Assert.True(WebView2RecoveryPolicy.TryConsumeRecoverySlot(history, t0));
+        Assert.True(WebView2RecoveryPolicy.TryConsumeRecoverySlot(history, t0.AddSeconds(10)));
+        Assert.False(WebView2RecoveryPolicy.TryConsumeRecoverySlot(history, t0.AddSeconds(20)));
+        Assert.True(WebView2RecoveryPolicy.TryConsumeRecoverySlot(history, t0.AddSeconds(31)));
+    }
+
     public void Dispose()
     {
         if (Directory.Exists(_tempDir))

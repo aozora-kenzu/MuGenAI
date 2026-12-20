@@ -63,8 +63,7 @@
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
             <Button Classes="btn btn-primary" Padding="10,4"
                     IsEnabled="{Binding !Shell.IsWebView2Missing}"
-                    Click="OnAddProfileClick"
-                    ToolTip.Tip="Add a new Muse or Gemini account profile">
+                    Click="OnAddProfileClick">
               <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                 <ctrl:HugeIcon IconName="add-01" Width="13" Height="13" Foreground="White" />
                 <TextBlock Text="Add Account" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -110,7 +109,7 @@
               Margin="18,16"
               RowSpacing="14">
 
-          <!-- Split Workspace Bar (Muse + Gemini, or any two distinct accounts) -->
+          <!-- Bar Split Workspace (Muse + Gemini, atau dua akun berbeda mana pun) -->
           <Border Grid.Row="0" Classes="gh-card" Padding="14,12">
             <Grid RowDefinitions="Auto,Auto" RowSpacing="10">
               <Grid ColumnDefinitions="Auto,*,Auto">
@@ -152,8 +151,7 @@
                         Classes="btn btn-primary"
                         Padding="12,6"
                         IsEnabled="{Binding CanLaunchSplit}"
-                        Click="OnLaunchSplitClick"
-                        ToolTip.Tip="Launch both selected accounts side by side">
+                        Click="OnLaunchSplitClick">
                   <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                     <ctrl:HugeIcon IconName="layout-2-column" Width="13" Height="13" Foreground="White" />
                     <TextBlock Text="Launch Split" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
@@ -185,16 +183,14 @@
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Button Classes="btn" Padding="9,4" Click="OnQuickAddMuseClick"
-                      ToolTip.Tip="Create a new isolated Muse account">
+              <Button Classes="btn" Padding="9,4" Click="OnQuickAddMuseClick">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
                                  Foreground="{StaticResource AccentBlueBrush}" />
                   <TextBlock Text="Muse" FontSize="11.5" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button Classes="btn" Padding="9,4" Click="OnQuickAddGeminiClick"
-                      ToolTip.Tip="Create a new isolated Gemini account">
+              <Button Classes="btn" Padding="9,4" Click="OnQuickAddGeminiClick">
                 <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
                                  Foreground="{StaticResource AccentPurpleBrush}" />
@@ -204,7 +200,7 @@
             </StackPanel>
           </Grid>
 
-          <!-- Account Profile Cards List (drag cards vertically to reorder) -->
+          <!-- Daftar kartu profil akun (seret kartu secara vertikal untuk mengubah urutan) -->
           <ScrollViewer Grid.Row="2" Name="ProfileCardsScrollViewer" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="4">
               <ItemsControl Name="ProfileCardsItemsControl" ItemsSource="{Binding FilteredProfiles}">
@@ -298,8 +294,7 @@
                           <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                             <Button Classes="btn btn-primary" Padding="11,5" MinWidth="74"
                                     Tag="{Binding Id}"
-                                    Click="OnLaunchProfileClick"
-                                    ToolTip.Tip="Open or focus this account in a workspace window">
+                                    Click="OnLaunchProfileClick">
                               <TextBlock Text="{Binding PrimaryActionLabel}" FontSize="11.5" FontWeight="SemiBold"
                                          VerticalAlignment="Center" />
                             </Button>

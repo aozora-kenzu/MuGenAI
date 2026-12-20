@@ -2,7 +2,7 @@
 
 <img src="Assets/appicon.png" alt="MuGenAI Logo" width="96" height="96" />
 
-<h1>MuGenAI v1.1 (v1.1.1)</h1>
+<h1>MuGenAI v1 (v1.1.2)</h1>
 
 <p><strong>Portable Multi-Account Launcher &amp; Windows Desktop Client for Muse &amp; Gemini</strong><br />
 Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>WebView2</strong> &middot; Styled with Zed-Inspired GitHub Dark UI &amp; IoskeleyMono</p>
@@ -65,7 +65,15 @@ All application settings, profile metadata, browser profiles, downloads, updates
 - **Profile-Aware System Tray, Per-Window Alerts & Dynamic Windows Toasts** — Dynamic system tray menu listing all accounts and their live running state, per-window background audio alerts (`Assets/mixkit-positive-notification-951.wav`, triggering even when you switch to another MuGenAI account window or Launcher) paired with clickable **Windows Toast Notifications** labeled by account (e.g., `Gemini · Work finished`) featuring each account's dynamic badge-ring logo that focus the exact profile window, plus single-instance CLI/IPC routing (`--launcher`, `--profile <id>`, `--split <id1>,<id2>`).
 - **Resilient Runtime & Verified Self-Updater** — Automatic detection for missing Microsoft Edge WebView2 Runtime with an Evergreen Bootstrapper download & Retry card, crash-loop-safe process recovery, collapsible **Live Logs** drawer (`Ctrl+L`) with secret redaction, global hotkey (`Ctrl+Alt+M`), and fail-closed SHA-256 **Update & Restart** self-updater via `aozora-kenzu/MuGenAI` GitHub Releases.
 
-## CLI Arguments & Shortcuts
+## Supported Capabilities
+
+- **Multi-Account Isolation** — Unlimited **Muse** and **Gemini** accounts with dedicated `CoreWebView2Environment` directories under `data/profiles/<folder>/`, independent zoom factors, and automatic migration from `v1.0.x` layouts.
+- **Window & Split Workspace Management** — Launch accounts in separate Taskbar-distinct windows (`AppUserModelID`) or pair any two distinct accounts side by side in **Split Workspace**.
+- **Security & Auth Handling** — In-app OAuth popup (`AuthPopupWindow`) with Google cookie-propagation allowlist, exact-host session-only media permission prompts, fail-closed URI scheme filtering (`mailto:` / `tel:` only), and external link routing to the default Windows browser.
+- **Notifications & Diagnostics** — Per-window background audio alerts and clickable Windows Toast notifications with dynamic badge-ring logos, collapsible **Live Logs** (`Ctrl+L`) with automatic token redaction, and crash-loop-safe `ProcessFailed` recovery.
+- **Self-Update & Portability** — Zero-registry, zero-`%AppData%` portable execution (`asInvoker`), Named Mutex + Named Pipe IPC single-instance lock, and fail-closed SHA-256 GitHub Releases self-updater with pre-install re-verification.
+
+### CLI Arguments & Shortcuts
 
 ```powershell
 # Open or focus the Launcher dashboard
@@ -143,7 +151,7 @@ MuGenAI/
 |   |-- MuGenAI.Core/               # PortablePaths, AccountProfile, ProfileStore, TaskbarIdentityHelper, LaunchArgumentParser, WebView2ArgumentsBuilder, UpdateService
 |   `-- MuGenAI.App/                # Avalonia 12 Launcher & WorkspaceWindow, AppShellCoordinator, ProfileIconGenerator, TaskbarIdentityService, WebView2Host, Tray/Toast/IPC
 |-- tests/
-|   `-- MuGenAI.Core.Tests/         # xUnit core test suite (35 tests)
+|   `-- MuGenAI.Core.Tests/         # xUnit core test suite (38 tests)
 |-- docs/
 |   `-- screenshots/
 `-- .github/

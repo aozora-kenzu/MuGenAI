@@ -25,6 +25,9 @@ public sealed class AppUpdateCheckResult
         !string.IsNullOrWhiteSpace(ChecksumDownloadUrl);
 }
 
+// Paket pembaruan yang telah diunduh dan lolos verifikasi SHA-256.
+public sealed record VerifiedUpdatePackage(string StagedPath, string ExpectedSha256);
+
 // Layanan pengecekan rilis terbaru GitHub Releases (aozora-kenzu/MuGenAI), verifikasi SHA-256,
 // serta pembuat skrip self-replace atomic Update & Restart tanpa menyentuh folder data/.
 public sealed partial class UpdateService : IDisposable
@@ -146,6 +149,20 @@ public sealed partial class UpdateService : IDisposable
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
+        var package = await DownloadAndVerifyUpdatePackageAsync(
+            release,
+            updatesDir,
+            progress,
+            cancellationToken).ConfigureAwait(false);
+        return package.StagedPath;
+    }
+
+    public async Task<VerifiedUpdatePackage> DownloadAndVerifyUpdatePackageAsync(
+        AppUpdateCheckResult release,
+        string updatesDir,
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
         ArgumentNullException.ThrowIfNull(release);
         if (string.IsNullOrWhiteSpace(release.ExeDownloadUrl))
             throw new InvalidOperationException("Portable executable download URL was not found in the GitHub release.");
@@ -179,7 +196,7 @@ public sealed partial class UpdateService : IDisposable
             if (!string.Equals(expectedHash, actualHash, StringComparison.OrdinalIgnoreCase))
                 throw new InvalidOperationException($"SHA-256 verification failed (expected {expectedHash[..12]}..., got {actualHash[..12]}...).");
 
-            return stagedPath;
+            return new VerifiedUpdatePackage(stagedPath, expectedHash);
         }
         catch
         {
@@ -195,16 +212,17 @@ public sealed partial class UpdateService : IDisposable
         int currentPid,
         string currentExePath,
         string stagedExePath,
-        string updatesDir)
+        string updatesDir,
+        string? expectedSha256 = null)
     {
         Directory.CreateDirectory(updatesDir);
         var scriptPath = Path.Combine(updatesDir, "apply-update.bat");
-        var scriptContent = BuildSelfReplaceScript(currentPid, currentExePath, stagedExePath);
+        var scriptContent = BuildSelfReplaceScript(currentPid, currentExePath, stagedExePath, expectedSha256);
 
         // Skrip batch wajib ASCII-only + CRLF agar stabil di cmd.exe Windows.
         File.WriteAllText(scriptPath, scriptContent, Encoding.ASCII);
 
-        Process.Start(new ProcessStartInfo
+        var process = Process.Start(new ProcessStartInfo
         {
             FileName = "cmd.exe",
             Arguments = $"/C \"\"{scriptPath}\"\"",
@@ -213,16 +231,36 @@ public sealed partial class UpdateService : IDisposable
             CreateNoWindow = true,
             WindowStyle = ProcessWindowStyle.Hidden
         });
+
+        if (process is null)
+            throw new InvalidOperationException("Failed to launch self-replace updater script.");
     }
 
-    public static string BuildSelfReplaceScript(int currentPid, string currentExePath, string stagedExePath)
+    public static string BuildSelfReplaceScript(
+        int currentPid,
+        string currentExePath,
+        string stagedExePath,
+        string? expectedSha256 = null)
     {
+        string? normalizedHash = null;
+        if (!string.IsNullOrWhiteSpace(expectedSha256))
+        {
+            var trimmedHash = expectedSha256.Trim();
+            var parsedHash = ParseSha256Hex(trimmedHash);
+            if (trimmedHash.Length != 64 || parsedHash is null)
+                throw new ArgumentException("Expected SHA-256 must be a 64-character hexadecimal string.", nameof(expectedSha256));
+
+            normalizedHash = parsedHash;
+        }
+
         var sb = new StringBuilder();
         sb.Append("@echo off\r\n");
         sb.Append("setlocal EnableExtensions\r\n");
         sb.Append($"set \"TARGET_PID={currentPid}\"\r\n");
         sb.Append($"set \"CUR_EXE={currentExePath}\"\r\n");
         sb.Append($"set \"NEW_EXE={stagedExePath}\"\r\n");
+        if (normalizedHash is not null)
+            sb.Append($"set \"EXPECTED_SHA256={normalizedHash}\"\r\n");
         sb.Append("set \"BAK_EXE=%CUR_EXE%.bak\"\r\n");
         sb.Append("set \"UPDATE_LOG=%~dp0update-last.log\"\r\n");
         sb.Append("set \"EXIT_CODE=0\"\r\n");
@@ -236,7 +274,7 @@ public sealed partial class UpdateService : IDisposable
         sb.Append("  tasklist /FI \"PID eq %TARGET_PID%\" 2>nul | find \"%TARGET_PID%\" >nul\r\n");
         sb.Append("  if errorlevel 1 (\r\n");
         sb.Append("    set \"PID_EXITED=1\"\r\n");
-        sb.Append("    goto backup_exe\r\n");
+        sb.Append(normalizedHash is not null ? "    goto verify_staged_hash\r\n" : "    goto backup_exe\r\n");
         sb.Append("  )\r\n");
         sb.Append("  ping -n 2 127.0.0.1 >nul\r\n");
         sb.Append(")\r\n");
@@ -245,6 +283,21 @@ public sealed partial class UpdateService : IDisposable
         sb.Append("  set \"EXIT_CODE=3\"\r\n");
         sb.Append("  goto finish_error\r\n");
         sb.Append(")\r\n");
+        if (normalizedHash is not null)
+        {
+            sb.Append(":verify_staged_hash\r\n");
+            sb.Append("set \"ACTUAL_SHA256=\"\r\n");
+            sb.Append("for /f \"skip=1 delims=\" %%H in ('certutil -hashfile \"%NEW_EXE%\" SHA256 2^>nul') do (\r\n");
+            sb.Append("  if not defined ACTUAL_SHA256 set \"ACTUAL_SHA256=%%H\"\r\n");
+            sb.Append(")\r\n");
+            sb.Append("set \"ACTUAL_SHA256=%ACTUAL_SHA256: =%\"\r\n");
+            sb.Append("if /I not \"%ACTUAL_SHA256%\"==\"%EXPECTED_SHA256%\" (\r\n");
+            sb.Append("  echo [ERROR] Staged executable SHA-256 mismatch before install. > \"%UPDATE_LOG%\"\r\n");
+            sb.Append("  if exist \"%NEW_EXE%\" del /F /Q \"%NEW_EXE%\" >nul 2>nul\r\n");
+            sb.Append("  set \"EXIT_CODE=6\"\r\n");
+            sb.Append("  goto finish_error\r\n");
+            sb.Append(")\r\n");
+        }
         sb.Append(":backup_exe\r\n");
         sb.Append("if exist \"%BAK_EXE%\" del /F /Q \"%BAK_EXE%\" >nul 2>nul\r\n");
         sb.Append("set \"BACKUP_OK=0\"\r\n");
@@ -279,6 +332,15 @@ public sealed partial class UpdateService : IDisposable
         sb.Append(":verify_new\r\n");
         sb.Append("if not exist \"%CUR_EXE%\" goto rollback_exe\r\n");
         sb.Append("for %%F in (\"%CUR_EXE%\") do if %%~zF LEQ 0 goto rollback_exe\r\n");
+        if (normalizedHash is not null)
+        {
+            sb.Append("set \"INSTALLED_SHA256=\"\r\n");
+            sb.Append("for /f \"skip=1 delims=\" %%H in ('certutil -hashfile \"%CUR_EXE%\" SHA256 2^>nul') do (\r\n");
+            sb.Append("  if not defined INSTALLED_SHA256 set \"INSTALLED_SHA256=%%H\"\r\n");
+            sb.Append(")\r\n");
+            sb.Append("set \"INSTALLED_SHA256=%INSTALLED_SHA256: =%\"\r\n");
+            sb.Append("if /I not \"%INSTALLED_SHA256%\"==\"%EXPECTED_SHA256%\" goto rollback_exe\r\n");
+        }
         sb.Append("if exist \"%BAK_EXE%\" del /F /Q \"%BAK_EXE%\" >nul 2>nul\r\n");
         sb.Append("echo [OK] Updated MuGenAI successfully. > \"%UPDATE_LOG%\"\r\n");
         sb.Append("start \"\" \"%CUR_EXE%\"\r\n");
