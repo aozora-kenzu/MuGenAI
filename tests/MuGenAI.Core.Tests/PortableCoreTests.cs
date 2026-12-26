@@ -17,6 +17,7 @@ public sealed class PortableCoreTests : IDisposable
         Assert.True(Directory.Exists(paths.DataDirectory));
         Assert.True(Directory.Exists(paths.MuseProfileDirectory));
         Assert.True(Directory.Exists(paths.GeminiProfileDirectory));
+        Assert.True(Directory.Exists(paths.ChatGptProfileDirectory));
         Assert.True(Directory.Exists(paths.DownloadsDirectory));
         Assert.True(Directory.Exists(paths.LogsDirectory));
         Assert.True(Directory.Exists(paths.UpdatesDirectory));
@@ -50,7 +51,12 @@ public sealed class PortableCoreTests : IDisposable
     {
         Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Muse, new Uri("https://accounts.google.com/o/oauth2/auth")));
         Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Gemini, new Uri("https://gemini.google.com/app")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://chatgpt.com/")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://auth.openai.com/log-in")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://auth0.openai.com/authorize")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://accounts.google.com/o/oauth2/v2/auth")));
         Assert.False(ServiceCatalog.IsAllowedAuthHost(ServiceId.Muse, new Uri("https://example.com")));
+        Assert.False(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://openai.com/policies")));
     }
 
     [Fact]

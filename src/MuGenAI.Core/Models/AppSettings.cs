@@ -22,20 +22,30 @@ public sealed class AppSettings
     public LastWorkspaceState LastWorkspace { get; set; } = new();
     public double ZoomMuse { get; set; } = 1.0;
     public double ZoomGemini { get; set; } = 1.0;
+    public double ZoomChatGpt { get; set; } = 1.0;
 
     public double GetZoom(ServiceId id) => id switch
     {
         ServiceId.Gemini => Math.Clamp(ZoomGemini, 0.5, 2.0),
+        ServiceId.ChatGpt => Math.Clamp(ZoomChatGpt, 0.5, 2.0),
         _ => Math.Clamp(ZoomMuse, 0.5, 2.0)
     };
 
     public double SetZoom(ServiceId id, double value)
     {
         var clamped = Math.Round(Math.Clamp(value, 0.5, 2.0), 2);
-        if (id == ServiceId.Gemini)
-            ZoomGemini = clamped;
-        else
-            ZoomMuse = clamped;
+        switch (id)
+        {
+            case ServiceId.Gemini:
+                ZoomGemini = clamped;
+                break;
+            case ServiceId.ChatGpt:
+                ZoomChatGpt = clamped;
+                break;
+            default:
+                ZoomMuse = clamped;
+                break;
+        }
 
         return clamped;
     }

@@ -381,13 +381,13 @@ public sealed partial class WorkspaceWindow : Window
     private void RefreshHeaderVisuals()
     {
         PrimaryPaneLabel.Text = _primaryPane.Profile.DisplayTitle;
-        PrimaryServiceIcon.IconName = _primaryPane.Profile.ServiceId == ServiceId.Gemini ? "gemini" : "muse";
+        PrimaryServiceIcon.IconName = _primaryPane.Profile.Service.ProfileFolderName;
         PrimaryAccentDot.Background = ParseBrush(_primaryPane.Profile.AccentColor, ProfileColorPalette.GetDefaultColor(_primaryPane.Profile.ServiceId));
 
         if (_secondaryPane is not null)
         {
             SecondaryPaneLabel.Text = _secondaryPane.Profile.DisplayTitle;
-            SecondaryServiceIcon.IconName = _secondaryPane.Profile.ServiceId == ServiceId.Gemini ? "gemini" : "muse";
+            SecondaryServiceIcon.IconName = _secondaryPane.Profile.Service.ProfileFolderName;
             SecondaryAccentDot.Background = ParseBrush(_secondaryPane.Profile.AccentColor, ProfileColorPalette.GetDefaultColor(_secondaryPane.Profile.ServiceId));
             Title = $"{_primaryPane.Profile.DisplayTitle} + {_secondaryPane.Profile.DisplayTitle} — MuGenAI";
         }

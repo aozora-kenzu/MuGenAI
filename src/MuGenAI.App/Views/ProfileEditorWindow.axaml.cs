@@ -13,7 +13,7 @@ public sealed record ProfileEditorResult(
     string Name,
     string AccentColor);
 
-// Modal dialog untuk menambahkan profil akun Muse/Gemini baru atau mengedit nama & warna badge profil yang ada.
+// Modal dialog untuk menambahkan profil akun Muse/Gemini/ChatGPT baru atau mengedit nama & warna badge profil yang ada.
 public sealed partial class ProfileEditorWindow : Window
 {
     private readonly bool _isEditMode;
@@ -46,6 +46,7 @@ public sealed partial class ProfileEditorWindow : Window
             ProfileNameTextBox.Text = existingProfile.Name;
             MuseServiceButton.IsEnabled = false;
             GeminiServiceButton.IsEnabled = false;
+            ChatGptServiceButton.IsEnabled = false;
         }
         else
         {
@@ -120,10 +121,14 @@ public sealed partial class ProfileEditorWindow : Window
         var inactiveBorder = new SolidColorBrush(Color.Parse("#30363d"));
 
         var isMuse = _selectedService == ServiceId.Muse;
+        var isGemini = _selectedService == ServiceId.Gemini;
+        var isChatGpt = _selectedService == ServiceId.ChatGpt;
         MuseServiceButton.Background = isMuse ? activeBg : inactiveBg;
         MuseServiceButton.BorderBrush = isMuse ? activeBorder : inactiveBorder;
-        GeminiServiceButton.Background = !isMuse ? activeBg : inactiveBg;
-        GeminiServiceButton.BorderBrush = !isMuse ? activeBorder : inactiveBorder;
+        GeminiServiceButton.Background = isGemini ? activeBg : inactiveBg;
+        GeminiServiceButton.BorderBrush = isGemini ? activeBorder : inactiveBorder;
+        ChatGptServiceButton.Background = isChatGpt ? activeBg : inactiveBg;
+        ChatGptServiceButton.BorderBrush = isChatGpt ? activeBorder : inactiveBorder;
     }
 
     private void UpdateColorSelectionVisuals()
@@ -163,6 +168,18 @@ public sealed partial class ProfileEditorWindow : Window
         _selectedService = ServiceId.Gemini;
         if (!_userPickedColor)
             _selectedColor = ProfileColorPalette.GetDefaultColor(ServiceId.Gemini);
+        UpdateServiceSelectionVisuals();
+        UpdateColorSelectionVisuals();
+    }
+
+    private void OnSelectChatGptClick(object? sender, RoutedEventArgs e)
+    {
+        if (_isEditMode)
+            return;
+
+        _selectedService = ServiceId.ChatGpt;
+        if (!_userPickedColor)
+            _selectedColor = ProfileColorPalette.GetDefaultColor(ServiceId.ChatGpt);
         UpdateServiceSelectionVisuals();
         UpdateColorSelectionVisuals();
     }

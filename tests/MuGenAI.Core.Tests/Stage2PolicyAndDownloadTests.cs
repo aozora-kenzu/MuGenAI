@@ -98,6 +98,54 @@ public sealed class Stage2PolicyAndDownloadTests : IDisposable
     }
 
     [Fact]
+    public void ServicePolicyHelper_SupportsChatGptEmailAndGoogleLoginOnly()
+    {
+        var chatGptHome = new Uri(ServiceCatalog.ChatGpt.HomeUrl);
+        var chatGptWww = new UriBuilder("https", "www.chatgpt.com", 443, "/").Uri;
+        var chatGptSubdomain = new UriBuilder("https", "foo.chatgpt.com", 443, "/").Uri;
+        var legacyChat = new UriBuilder("https", "chat.openai.com", 443, "/").Uri;
+        var openAiEmailAuth = new UriBuilder("https", "auth.openai.com", 443, "/email-verification").Uri;
+        var openAiAuth0 = new UriBuilder("https", "auth0.openai.com", 443, "/login/callback").Uri;
+        var openAiLogin = new UriBuilder("https", "login.openai.com", 443, "/u/login").Uri;
+        var googleAuth = new UriBuilder("https", "accounts.google.com", 443, "/o/oauth2/v2/auth").Uri;
+        var googleRegionalAuth = new UriBuilder("https", "accounts.google.co.id", 443, "/o/oauth2/v2/auth").Uri;
+        var googleSetSid = new UriBuilder("https", "www.google.com", 443, "/accounts/SetSID").Uri;
+        var googlePostSignIn = new UriBuilder("https", "myaccount.google.com", 443, "/", "?utm_source=sign_in_no_continue").Uri;
+
+        // External / unsupported IdP / marketing links must fail-closed to default browser.
+        var openAiPolicies = new UriBuilder("https", "openai.com", 443, "/policies/terms-of-use").Uri;
+        var openAiHelp = new UriBuilder("https", "help.openai.com", 443, "/en/").Uri;
+        var microsoftLogin = new UriBuilder("https", "login.microsoftonline.com", 443, "/common/oauth2/v2.0/authorize").Uri;
+        var appleLogin = new UriBuilder("https", "appleid.apple.com", 443, "/auth/authorize").Uri;
+
+        Assert.True(ServicePolicyHelper.IsServiceHost(ServiceCatalog.ChatGpt, chatGptHome));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, chatGptHome));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, legacyChat));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, openAiEmailAuth));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, openAiAuth0));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, openAiLogin));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, googleAuth));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, googleRegionalAuth));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, googleSetSid));
+
+        Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.ChatGpt, openAiEmailAuth));
+        Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.ChatGpt, googleAuth));
+        Assert.True(ServicePolicyHelper.ShouldRedirectPostSignInToHome(ServiceCatalog.ChatGpt, googlePostSignIn));
+
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, openAiPolicies));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, openAiHelp));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, microsoftLogin));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.ChatGpt, appleLogin));
+
+        // Media permissions remain exact-host only (chatgpt.com & www.chatgpt.com).
+        Assert.True(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.ChatGpt, chatGptHome));
+        Assert.True(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.ChatGpt, chatGptWww));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.ChatGpt, chatGptSubdomain));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.ChatGpt, openAiEmailAuth));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.ChatGpt, googleAuth));
+    }
+
+    [Fact]
     public void ServicePolicyHelper_AllowsOnlySafeExternalUriSchemes()
     {
         Assert.True(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("mailto:aozora@botsec.dev")));

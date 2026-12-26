@@ -77,9 +77,12 @@ internal static class Program
                 if (parsed.TryGetValue("service", out var rawSvc) &&
                     Enum.TryParse<ServiceId>(rawSvc, ignoreCase: true, out var svc))
                 {
-                    var defaultId = svc == ServiceId.Gemini
-                        ? ProfileStore.DefaultGeminiProfileId
-                        : ProfileStore.DefaultMuseProfileId;
+                    var defaultId = svc switch
+                    {
+                        ServiceId.Gemini => ProfileStore.DefaultGeminiProfileId,
+                        ServiceId.ChatGpt => ProfileStore.DefaultChatGptProfileId,
+                        _ => ProfileStore.DefaultMuseProfileId
+                    };
                     return new LaunchRequest(LaunchRequestKind.SingleProfile, defaultId);
                 }
             }

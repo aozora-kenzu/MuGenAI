@@ -56,7 +56,7 @@ public sealed class WebView2Host : NativeControlHost, IBrowserHost
             let lastAttentionAt = 0;
             let bgTimer = null;
             const approvePattern = /^(allow|approve|confirm|grant|accept|permit|continue)$/i;
-            const stopSelector = 'button[aria-label*="Stop" i], button[aria-label*="Hentikan" i], button[aria-label*="Cancel generat" i], [role="button"][aria-label*="Stop" i], [role="button"][aria-label*="Hentikan" i]';
+            const stopSelector = 'button[data-testid="stop-button"], button[aria-label*="Stop" i], button[aria-label*="Hentikan" i], button[aria-label*="Cancel generat" i], [role="button"][aria-label*="Stop" i], [role="button"][aria-label*="Hentikan" i]';
 
             const isVisible = (el) => {
                 if (!el) return false;

@@ -8,11 +8,12 @@ using AvaloniaBitmap = Avalonia.Media.Imaging.Bitmap;
 namespace MuGenAI.App.Services;
 
 // Renders crisp per-profile and split-workspace taskbar icons:
-// Original Muse / Gemini brand logo centered inside a thin circular badge-colored ring on a transparent background.
+// Original Muse / Gemini / ChatGPT brand logo centered inside a thin circular badge-colored ring on a transparent background.
 public static class ProfileIconGenerator
 {
     private static readonly int[] IcoSizes = [16, 24, 32, 48, 64];
-    private static readonly Color MuseBrandBlue = Color.FromArgb(255, 88, 166, 255); // #58a6ff
+    private static readonly Color MuseBrandBlue = Color.FromArgb(255, 88, 166, 255);     // #58a6ff
+    private static readonly Color ChatGptBrandGreen = Color.FromArgb(255, 16, 163, 127); // #10a37f
 
     public static WindowIcon CreateWindowIcon(AccountProfile primary, AccountProfile? secondary = null)
     {
@@ -172,10 +173,18 @@ public static class ProfileIconGenerator
 
     private static void DrawOriginalServiceLogo(Graphics g, ServiceId serviceId, RectangleF box)
     {
-        if (serviceId == ServiceId.Gemini)
-            DrawOriginalGeminiLogo(g, box);
-        else
-            DrawOriginalMuseLogo(g, box);
+        switch (serviceId)
+        {
+            case ServiceId.Gemini:
+                DrawOriginalGeminiLogo(g, box);
+                break;
+            case ServiceId.ChatGpt:
+                DrawOriginalChatGptLogo(g, box);
+                break;
+            default:
+                DrawOriginalMuseLogo(g, box);
+                break;
+        }
     }
 
     // Reproduces Assets/Icons/gemini.svg (4-color Google Gemini radial gradients over #4285F4 base).
@@ -264,6 +273,55 @@ public static class ProfileIconGenerator
             LineJoin = LineJoin.Round
         };
         g.DrawPath(pen, path);
+    }
+
+    // Reproduces the 6-fold OpenAI / ChatGPT blossom emblem in official brand emerald (#10a37f).
+    private static void DrawOriginalChatGptLogo(Graphics g, RectangleF box)
+    {
+        var scale = Math.Min(box.Width, box.Height) / 24f;
+        var cx = box.X + (box.Width / 2f);
+        var cy = box.Y + (box.Height / 2f);
+        var strokeWidth = Math.Max(1.1f, 1.55f * scale);
+
+        // Single petal centerline in 24x24 coordinates centered at (0, 0), rotated 6x by 60 deg.
+        // Outer semicircle centered at (1.26, 5.93) with radius 5.25, tangent to vertical line x = 6.51.
+        const float arcCx = 1.26f;
+        const float arcCy = 5.93f;
+        const float arcR = 5.25f;
+
+        using var petalPath = new GraphicsPath();
+        // Vertical outer leg going down into the semicircle
+        petalPath.AddLine(
+            new PointF((arcCx + arcR) * scale, 0.115f * scale),
+            new PointF((arcCx + arcR) * scale, arcCy * scale));
+        // Semicircular outer lobe sweeping clockwise (0 deg -> 141.84 deg) to meet the 60-deg diagonal tangent cleanly
+        petalPath.AddArc(
+            (arcCx - arcR) * scale,
+            (arcCy - arcR) * scale,
+            arcR * 2f * scale,
+            arcR * 2f * scale,
+            startAngle: 0f,
+            sweepAngle: 141.84f);
+        // Inner straight leg running diagonally up-right to the center hexagon side, then straight up
+        petalPath.AddLine(
+            new PointF(3.155f * scale, 5.695f * scale),
+            new PointF(3.155f * scale, -1.82f * scale));
+
+        using var pen = new Pen(ChatGptBrandGreen, strokeWidth)
+        {
+            StartCap = LineCap.Round,
+            EndCap = LineCap.Round,
+            LineJoin = LineJoin.Round
+        };
+
+        var state = g.Save();
+        g.TranslateTransform(cx, cy);
+        for (var i = 0; i < 6; i++)
+        {
+            g.DrawPath(pen, petalPath);
+            g.RotateTransform(60f);
+        }
+        g.Restore(state);
     }
 
     private static GraphicsPath BuildGeminiPath(RectangleF box)

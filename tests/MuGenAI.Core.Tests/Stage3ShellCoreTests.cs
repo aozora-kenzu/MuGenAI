@@ -15,8 +15,10 @@ public sealed class Stage3ShellCoreTests : IDisposable
 
         Assert.Equal(2.0, settings.SetZoom(ServiceId.Muse, 3.5));
         Assert.Equal(0.5, settings.SetZoom(ServiceId.Gemini, 0.1));
+        Assert.Equal(1.15, settings.SetZoom(ServiceId.ChatGpt, 1.15));
         Assert.Equal(2.0, settings.GetZoom(ServiceId.Muse));
         Assert.Equal(0.5, settings.GetZoom(ServiceId.Gemini));
+        Assert.Equal(1.15, settings.GetZoom(ServiceId.ChatGpt));
     }
 
     [Fact]

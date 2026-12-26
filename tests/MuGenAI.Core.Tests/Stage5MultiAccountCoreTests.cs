@@ -23,14 +23,15 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         var legacySettings = new AppSettings
         {
             ZoomMuse = 1.25,
-            ZoomGemini = 0.9
+            ZoomGemini = 0.9,
+            ZoomChatGpt = 1.1
         };
 
         var store = new ProfileStore(paths);
         var migrated = store.LoadOrMigrate(legacySettings);
 
         Assert.True(File.Exists(paths.ProfilesFilePath));
-        Assert.Equal(2, migrated.Count);
+        Assert.Equal(3, migrated.Count);
 
         var muse = Assert.Single(migrated, p => p.ServiceId == ServiceId.Muse);
         Assert.Equal(ProfileStore.DefaultMuseProfileId, muse.Id);
@@ -47,6 +48,14 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         Assert.Equal(0.9, gemini.ZoomFactor);
         Assert.True(gemini.IsDefault);
         Assert.True(File.Exists(Path.Combine(store.GetProfileDirectoryPath(gemini), "legacy-session.dat")));
+
+        var chatGpt = Assert.Single(migrated, p => p.ServiceId == ServiceId.ChatGpt);
+        Assert.Equal(ProfileStore.DefaultChatGptProfileId, chatGpt.Id);
+        Assert.Equal("Default", chatGpt.Name);
+        Assert.Equal("chatgpt", chatGpt.FolderName);
+        Assert.Equal(ProfileColorPalette.DefaultChatGptColor, chatGpt.AccentColor);
+        Assert.Equal(1.1, chatGpt.ZoomFactor);
+        Assert.True(chatGpt.IsDefault);
     }
 
     [Fact]
@@ -59,6 +68,7 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
 
         var workGemini = store.CreateProfile(ServiceId.Gemini, "  Work   Account  ", "#3fb950");
         var studioMuse = store.CreateProfile(ServiceId.Muse, "Studio", "invalid-color");
+        var plusChatGpt = store.CreateProfile(ServiceId.ChatGpt, "Plus Work", null);
 
         Assert.Equal("Work Account", workGemini.Name);
         Assert.Equal("#3fb950", workGemini.AccentColor);
@@ -68,6 +78,11 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         Assert.Equal("Studio", studioMuse.Name);
         Assert.Equal(ProfileColorPalette.DefaultMuseColor, studioMuse.AccentColor);
         Assert.True(Directory.Exists(store.GetProfileDirectoryPath(studioMuse)));
+
+        Assert.Equal("Plus Work", plusChatGpt.Name);
+        Assert.Equal(ProfileColorPalette.DefaultChatGptColor, plusChatGpt.AccentColor);
+        Assert.StartsWith("chatgpt-plus-work-", plusChatGpt.Id, StringComparison.Ordinal);
+        Assert.True(Directory.Exists(store.GetProfileDirectoryPath(plusChatGpt)));
 
         var renamed = store.RenameProfile(workGemini.Id, "Gemini Kerja", "#d29922");
         Assert.Equal("Gemini Kerja", renamed.Name);
@@ -81,7 +96,7 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         // Reload from disk with a fresh store instance to verify atomic persistence.
         var reloadedStore = new ProfileStore(paths);
         var all = reloadedStore.LoadOrMigrate();
-        Assert.Equal(4, all.Count);
+        Assert.Equal(6, all.Count);
 
         var reloadedWork = reloadedStore.FindById(workGemini.Id);
         Assert.NotNull(reloadedWork);
@@ -91,6 +106,7 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         Assert.Equal(usedAt, reloadedWork.LastUsedUtc);
         Assert.Equal(2, reloadedStore.GetByService(ServiceId.Gemini).Count);
         Assert.Equal(2, reloadedStore.GetByService(ServiceId.Muse).Count);
+        Assert.Equal(2, reloadedStore.GetByService(ServiceId.ChatGpt).Count);
     }
 
     [Fact]
@@ -120,6 +136,8 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         // Can delete down to 1 profile, then deleting the last profile is blocked.
         var deleteDefaultGemini = store.DeleteProfile(ProfileStore.DefaultGeminiProfileId, isCurrentlyRunning: false);
         Assert.True(deleteDefaultGemini.Success);
+        var deleteDefaultChatGpt = store.DeleteProfile(ProfileStore.DefaultChatGptProfileId, isCurrentlyRunning: false);
+        Assert.True(deleteDefaultChatGpt.Success);
         var deleteLast = store.DeleteProfile(ProfileStore.DefaultMuseProfileId, isCurrentlyRunning: false);
         Assert.False(deleteLast.Success);
         Assert.Single(store.GetAll());
@@ -135,7 +153,7 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         File.WriteAllText(paths.ProfilesFilePath, "{ broken json");
         var store = new ProfileStore(paths);
         var recovered = store.LoadOrMigrate();
-        Assert.Equal(2, recovered.Count);
+        Assert.Equal(3, recovered.Count);
         Assert.Contains(Directory.GetFiles(paths.DataDirectory), f => Path.GetFileName(f).StartsWith("profiles.json.corrupt.", StringComparison.Ordinal));
 
         // Unsafe / traversal / _shared folder names must be stripped on load.
@@ -298,7 +316,7 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
 
         var work = store.CreateProfile(ServiceId.Gemini, "Work");
         var studio = store.CreateProfile(ServiceId.Muse, "Studio");
-        // Initial order: [muse-default, gemini-default, work, studio]
+        // Initial order: [muse-default, gemini-default, chatgpt-default, work, studio]
 
         // No-op moves should return false without altering order.
         Assert.False(store.MoveProfile(ProfileStore.DefaultMuseProfileId, ProfileStore.DefaultMuseProfileId, false));
@@ -306,20 +324,20 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
         Assert.False(store.MoveProfile(ProfileStore.DefaultGeminiProfileId, ProfileStore.DefaultMuseProfileId, insertAfter: true));
         Assert.False(store.MoveProfile("unknown-id", work.Id, false));
 
-        // Move "studio" before "muse-default" -> [studio, muse-default, gemini-default, work]
+        // Move "studio" before "muse-default" -> [studio, muse-default, gemini-default, chatgpt-default, work]
         Assert.True(store.MoveProfile(studio.Id, ProfileStore.DefaultMuseProfileId, insertAfter: false));
         Assert.Equal(
-            [studio.Id, ProfileStore.DefaultMuseProfileId, ProfileStore.DefaultGeminiProfileId, work.Id],
+            [studio.Id, ProfileStore.DefaultMuseProfileId, ProfileStore.DefaultGeminiProfileId, ProfileStore.DefaultChatGptProfileId, work.Id],
             store.GetAll().Select(p => p.Id).ToArray());
 
-        // Move "muse-default" after "work" -> [studio, gemini-default, work, muse-default]
+        // Move "muse-default" after "work" -> [studio, gemini-default, chatgpt-default, work, muse-default]
         Assert.True(store.MoveProfile(ProfileStore.DefaultMuseProfileId, work.Id, insertAfter: true));
 
         // Reload from disk to verify persisted order.
         var reloaded = new ProfileStore(paths);
         reloaded.LoadOrMigrate();
         Assert.Equal(
-            [studio.Id, ProfileStore.DefaultGeminiProfileId, work.Id, ProfileStore.DefaultMuseProfileId],
+            [studio.Id, ProfileStore.DefaultGeminiProfileId, ProfileStore.DefaultChatGptProfileId, work.Id, ProfileStore.DefaultMuseProfileId],
             reloaded.GetAll().Select(p => p.Id).ToArray());
     }
 
@@ -357,6 +375,8 @@ public sealed class Stage5MultiAccountCoreTests : IDisposable
             TaskbarIdentityHelper.BuildToastLogoFileName(ServiceId.Gemini, "#3FB950"));
         Assert.Equal("toast-muse-58a6ff.png",
             TaskbarIdentityHelper.BuildToastLogoFileName(ServiceId.Muse, "not-a-color"));
+        Assert.Equal("toast-chatgpt-3fb950.png",
+            TaskbarIdentityHelper.BuildToastLogoFileName(ServiceId.ChatGpt, null));
 
         var profile = new AccountProfile
         {

@@ -47,7 +47,7 @@ public static class TaskbarIdentityHelper
 
     public static string BuildToastLogoFileName(ServiceId serviceId, string? accentColor)
     {
-        var serviceToken = serviceId == ServiceId.Gemini ? "gemini" : "muse";
+        var serviceToken = ServiceCatalog.Get(serviceId).ProfileFolderName;
         var normalizedHex = ProfileColorPalette.NormalizeColor(accentColor, serviceId)
             .TrimStart('#')
             .ToLowerInvariant();

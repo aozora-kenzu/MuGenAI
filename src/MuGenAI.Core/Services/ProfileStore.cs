@@ -12,8 +12,10 @@ public sealed class ProfileStore
 {
     public const string DefaultMuseProfileId = "muse-default";
     public const string DefaultGeminiProfileId = "gemini-default";
+    public const string DefaultChatGptProfileId = "chatgpt-default";
     public const string DefaultMuseFolderName = "muse";
     public const string DefaultGeminiFolderName = "gemini";
+    public const string DefaultChatGptFolderName = "chatgpt";
     public const int MaxProfileNameLength = 48;
 
     private static readonly int[] DeleteRetryDelaysMs = [100, 150, 250, 350, 500];
@@ -503,6 +505,7 @@ public sealed class ProfileStore
         var now = DateTimeOffset.UtcNow;
         var museZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.Muse) ?? 1.0);
         var geminiZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.Gemini) ?? 1.0);
+        var chatGptZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.ChatGpt) ?? 1.0);
 
         return
         [
@@ -525,6 +528,17 @@ public sealed class ProfileStore
                 FolderName = DefaultGeminiFolderName,
                 AccentColor = ProfileColorPalette.DefaultGeminiColor,
                 ZoomFactor = geminiZoom,
+                IsDefault = true,
+                CreatedUtc = now
+            },
+            new AccountProfile
+            {
+                Id = DefaultChatGptProfileId,
+                Name = "Default",
+                ServiceId = ServiceId.ChatGpt,
+                FolderName = DefaultChatGptFolderName,
+                AccentColor = ProfileColorPalette.DefaultChatGptColor,
+                ZoomFactor = chatGptZoom,
                 IsDefault = true,
                 CreatedUtc = now
             }
@@ -641,7 +655,7 @@ public sealed class ProfileStore
 
     private static string BuildSlug(ServiceId serviceId, string name)
     {
-        var prefix = serviceId == ServiceId.Gemini ? "gemini" : "muse";
+        var prefix = ServiceCatalog.Get(serviceId).ProfileFolderName;
         var sb = new StringBuilder(32);
         var lastDash = false;
 

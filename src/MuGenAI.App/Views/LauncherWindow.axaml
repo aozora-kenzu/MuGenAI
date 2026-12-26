@@ -124,7 +124,7 @@
                   <StackPanel Spacing="1" VerticalAlignment="Center">
                     <TextBlock Text="Split Workspace" FontSize="12.5" FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock Text="Open any two accounts side by side (Muse + Gemini, or two accounts of the same service)."
+                    <TextBlock Text="Open any two accounts side by side (Muse, Gemini, ChatGPT, or two accounts of the same service)."
                                FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
                   </StackPanel>
                 </StackPanel>
@@ -180,6 +180,12 @@
                   <TextBlock Text="{Binding GeminiFilterLabel}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
+              <Button Name="FilterChatGptButton" Classes="tab" Click="OnFilterChatGptClick">
+                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                  <ctrl:HugeIcon IconName="chatgpt" Width="14" Height="14" />
+                  <TextBlock Text="{Binding ChatGptFilterLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
 
             <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
@@ -195,6 +201,13 @@
                   <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
                                  Foreground="{StaticResource AccentPurpleBrush}" />
                   <TextBlock Text="Gemini" FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="btn" Padding="9,4" Click="OnQuickAddChatGptClick">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
+                                 Foreground="{StaticResource AccentGreenBrush}" />
+                  <TextBlock Text="ChatGPT" FontSize="11.5" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
             </StackPanel>

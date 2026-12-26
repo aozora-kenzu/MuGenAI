@@ -24,7 +24,7 @@ public sealed class ProfileCardViewModel
     public string Name => Profile.Name;
     public ServiceId ServiceId => Profile.ServiceId;
     public string ServiceDisplayName => Profile.Service.DisplayName;
-    public string ServiceIconName => Profile.ServiceId == ServiceId.Gemini ? "gemini" : "muse";
+    public string ServiceIconName => Profile.Service.ProfileFolderName;
     public string FolderName => Profile.FolderName;
     public string FolderDisplay => $"data\\profiles\\{Profile.FolderName}";
     public string DisplayTitle => Profile.DisplayTitle;

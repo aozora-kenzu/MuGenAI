@@ -132,7 +132,7 @@
 
             <CheckBox Grid.Row="2" Grid.Column="0"
                       IsChecked="{Binding SleepInactiveTab}"
-                      ToolTip.Tip="Suspends the hidden Muse or Gemini tab via WebView2 TrySuspendAsync to save CPU &amp; RAM (non-Split mode).">
+                      ToolTip.Tip="Suspends hidden tabs via WebView2 TrySuspendAsync to save CPU &amp; RAM (non-Split mode).">
               <TextBlock Text="Sleep inactive tab (instant)" TextWrapping="Wrap" />
             </CheckBox>
             <CheckBox Grid.Row="2" Grid.Column="1"

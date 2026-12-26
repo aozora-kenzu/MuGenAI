@@ -3,7 +3,8 @@ namespace MuGenAI.Core.Models;
 public enum ServiceId
 {
     Muse,
-    Gemini
+    Gemini,
+    ChatGpt
 }
 
 public sealed record ServiceDefinition(
@@ -29,12 +30,27 @@ public static class ServiceCatalog
         "gemini",
         ["gemini.google.com", "accounts.google.com", "myaccount.google.com"]);
 
-    public static IReadOnlyList<ServiceDefinition> All { get; } = [Muse, Gemini];
+    public static ServiceDefinition ChatGpt { get; } = new(
+        ServiceId.ChatGpt,
+        "ChatGPT",
+        "https://chatgpt.com",
+        "chatgpt",
+        [
+            "chatgpt.com",
+            "chat.openai.com",
+            "auth.openai.com",
+            "auth0.openai.com",
+            "login.openai.com",
+            "accounts.google.com"
+        ]);
+
+    public static IReadOnlyList<ServiceDefinition> All { get; } = [Muse, Gemini, ChatGpt];
 
     public static ServiceDefinition Get(ServiceId id) => id switch
     {
         ServiceId.Muse => Muse,
         ServiceId.Gemini => Gemini,
+        ServiceId.ChatGpt => ChatGpt,
         _ => Muse
     };
 

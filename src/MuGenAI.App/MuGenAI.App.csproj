@@ -14,9 +14,9 @@
     <RootNamespace>MuGenAI.App</RootNamespace>
     <AvaloniaUseCompiledBindingsByDefault>false</AvaloniaUseCompiledBindingsByDefault>
     <NoWarn>$(NoWarn);AVLN3001</NoWarn>
-    <Version>1.1.2</Version>
-    <AssemblyVersion>1.1.2.0</AssemblyVersion>
-    <FileVersion>1.1.2.0</FileVersion>
+    <Version>1.1.3</Version>
+    <AssemblyVersion>1.1.3.0</AssemblyVersion>
+    <FileVersion>1.1.3.0</FileVersion>
     <Authors>Aozora Kenzu</Authors>
     <Company>AKZ Team</Company>
     <Product>MuGenAI</Product>
@@ -24,7 +24,7 @@
     <PackageProjectUrl>https://github.com/aozora-kenzu/MuGenAI</PackageProjectUrl>
     <RepositoryUrl>https://github.com/aozora-kenzu/MuGenAI</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <Description>Portable Windows desktop client hosting Muse and Gemini in isolated WebView2 profiles with Zed-style GitHub Dark UI.</Description>
+    <Description>Portable Windows desktop client hosting Muse, Gemini, and ChatGPT in isolated WebView2 profiles with Zed-style GitHub Dark UI.</Description>
   </PropertyGroup>
 
   <ItemGroup>
