@@ -59,7 +59,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         var infoVer = Assembly.GetExecutingAssembly()
             .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? Assembly.GetExecutingAssembly().GetName().Version?.ToString(3)
-            ?? "1.1.3";
+            ?? "1.1.4";
         var plusIdx = infoVer.IndexOf('+');
         AppVersion = plusIdx > 0 ? infoVer[..plusIdx] : infoVer;
 
@@ -77,7 +77,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public string AppVersion { get; }
     public string AppVersionDisplay => $"v{AppVersion}";
-    public string AboutSubtitleDisplay => "Portable Muse, Gemini & ChatGPT Desktop Client · .NET 10 · Avalonia 12 · WebView2";
+    public string AboutSubtitleDisplay => "Portable Muse, Gemini, ChatGPT & Grok Desktop Client · .NET 10 · Avalonia 12 · WebView2";
     public string StackDisplay => ".NET 10 · Avalonia UI 12 · CommunityToolkit.Mvvm · WebView2";
     public string AppFolderPath => Paths.BaseDirectory;
     public string DataFolderPath => Paths.DataDirectory;
@@ -106,7 +106,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty] private bool _sleepInactiveTab;
     [ObservableProperty] private bool _openLastWorkspaceOnStartup;
     [ObservableProperty] private bool _isWebView2Missing;
-    [ObservableProperty] private string _webView2MissingMessage = "Microsoft Edge WebView2 Runtime is required to display Muse, Gemini, and ChatGPT.";
+    [ObservableProperty] private string _webView2MissingMessage = "Microsoft Edge WebView2 Runtime is required to display Muse, Gemini, ChatGPT, and Grok.";
     [ObservableProperty] private string _statusText = "Ready.";
     [ObservableProperty] private string _currentUrl = string.Empty;
     [ObservableProperty] private string _toastText = string.Empty;
@@ -135,6 +135,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     public bool IsMuseTabActive => !IsSplitView && ActiveService == ServiceId.Muse;
     public bool IsGeminiTabActive => !IsSplitView && ActiveService == ServiceId.Gemini;
     public bool IsChatGptTabActive => !IsSplitView && ActiveService == ServiceId.ChatGpt;
+    public bool IsGrokTabActive => !IsSplitView && ActiveService == ServiceId.Grok;
     public string ZoomDisplay => $"{Math.Round(Settings.GetZoom(ActiveService) * 100)}%";
     public string LogCountDisplay => $"{LiveLogs.Count} entries";
 
@@ -167,6 +168,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsMuseTabActive));
         OnPropertyChanged(nameof(IsGeminiTabActive));
         OnPropertyChanged(nameof(IsChatGptTabActive));
+        OnPropertyChanged(nameof(IsGrokTabActive));
         OnPropertyChanged(nameof(ZoomDisplay));
     }
 
@@ -177,6 +179,7 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(IsMuseTabActive));
         OnPropertyChanged(nameof(IsGeminiTabActive));
         OnPropertyChanged(nameof(IsChatGptTabActive));
+        OnPropertyChanged(nameof(IsGrokTabActive));
     }
 
     partial void OnIsLiveLogsVisibleChanged(bool value)

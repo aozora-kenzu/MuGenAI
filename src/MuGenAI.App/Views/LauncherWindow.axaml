@@ -7,8 +7,8 @@
         x:DataType="vm:LauncherViewModel"
         Title="MuGenAI Launcher"
         Icon="avares://MuGenAI/Assets/appicon.png"
-        Width="860" Height="640"
-        MinWidth="720" MinHeight="500"
+        Width="900" Height="640"
+        MinWidth="780" MinHeight="500"
         WindowStartupLocation="CenterScreen"
         WindowDecorations="None"
         ExtendClientAreaToDecorationsHint="True"
@@ -124,7 +124,7 @@
                   <StackPanel Spacing="1" VerticalAlignment="Center">
                     <TextBlock Text="Split Workspace" FontSize="12.5" FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" />
-                    <TextBlock Text="Open any two accounts side by side (Muse, Gemini, ChatGPT, or two accounts of the same service)."
+                    <TextBlock Text="Open any two accounts side by side (Muse, Gemini, ChatGPT, Grok, or two accounts of the same service)."
                                FontSize="11" Foreground="{StaticResource TextMutedBrush}" />
                   </StackPanel>
                 </StackPanel>
@@ -164,50 +164,63 @@
           <!-- Filter Tabs & Quick-Add Service Buttons -->
           <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-              <Button Name="FilterAllButton" Classes="tab active" Click="OnFilterAllClick">
+              <Button Name="FilterAllButton" Classes="tab active" Padding="8,4" Click="OnFilterAllClick">
                 <TextBlock Text="{Binding AllFilterLabel}" VerticalAlignment="Center" />
               </Button>
-              <Button Name="FilterMuseButton" Classes="tab" Click="OnFilterMuseClick">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Button Name="FilterMuseButton" Classes="tab" Padding="8,4" Click="OnFilterMuseClick">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="muse" Width="14" Height="14"
                                  Foreground="{StaticResource AccentBlueBrush}" />
                   <TextBlock Text="{Binding MuseFilterLabel}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button Name="FilterGeminiButton" Classes="tab" Click="OnFilterGeminiClick">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Button Name="FilterGeminiButton" Classes="tab" Padding="8,4" Click="OnFilterGeminiClick">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="gemini" Width="14" Height="14" />
                   <TextBlock Text="{Binding GeminiFilterLabel}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button Name="FilterChatGptButton" Classes="tab" Click="OnFilterChatGptClick">
-                <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+              <Button Name="FilterChatGptButton" Classes="tab" Padding="8,4" Click="OnFilterChatGptClick">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="chatgpt" Width="14" Height="14" />
                   <TextBlock Text="{Binding ChatGptFilterLabel}" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
+              <Button Name="FilterGrokButton" Classes="tab" Padding="8,4" Click="OnFilterGrokClick">
+                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+                  <ctrl:HugeIcon IconName="grok" Width="14" Height="14" />
+                  <TextBlock Text="{Binding GrokFilterLabel}" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
             </StackPanel>
 
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-              <Button Classes="btn" Padding="9,4" Click="OnQuickAddMuseClick">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Button Classes="btn" Padding="8,4" Click="OnQuickAddMuseClick">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
                                  Foreground="{StaticResource AccentBlueBrush}" />
                   <TextBlock Text="Muse" FontSize="11.5" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button Classes="btn" Padding="9,4" Click="OnQuickAddGeminiClick">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Button Classes="btn" Padding="8,4" Click="OnQuickAddGeminiClick">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
                                  Foreground="{StaticResource AccentPurpleBrush}" />
                   <TextBlock Text="Gemini" FontSize="11.5" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
-              <Button Classes="btn" Padding="9,4" Click="OnQuickAddChatGptClick">
-                <StackPanel Orientation="Horizontal" Spacing="5" VerticalAlignment="Center">
+              <Button Classes="btn" Padding="8,4" Click="OnQuickAddChatGptClick">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                   <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
                                  Foreground="{StaticResource AccentGreenBrush}" />
                   <TextBlock Text="ChatGPT" FontSize="11.5" VerticalAlignment="Center" />
+                </StackPanel>
+              </Button>
+              <Button Classes="btn" Padding="8,4" Click="OnQuickAddGrokClick">
+                <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <ctrl:HugeIcon IconName="add-01" Width="12" Height="12"
+                                 Foreground="{StaticResource AccentOrangeBrush}" />
+                  <TextBlock Text="Grok" FontSize="11.5" VerticalAlignment="Center" />
                 </StackPanel>
               </Button>
             </StackPanel>

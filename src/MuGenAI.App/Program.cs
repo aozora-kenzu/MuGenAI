@@ -81,6 +81,7 @@ internal static class Program
                     {
                         ServiceId.Gemini => ProfileStore.DefaultGeminiProfileId,
                         ServiceId.ChatGpt => ProfileStore.DefaultChatGptProfileId,
+                        ServiceId.Grok => ProfileStore.DefaultGrokProfileId,
                         _ => ProfileStore.DefaultMuseProfileId
                     };
                     return new LaunchRequest(LaunchRequestKind.SingleProfile, defaultId);

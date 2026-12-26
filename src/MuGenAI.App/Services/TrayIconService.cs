@@ -45,7 +45,7 @@ public sealed class TrayIconService : IDisposable
 
         var trayIcon = new TrayIcon
         {
-            ToolTipText = "MuGenAI Launcher - Multi-Account Muse, Gemini & ChatGPT",
+            ToolTipText = "MuGenAI Launcher - Multi-Account Muse, Gemini, ChatGPT & Grok",
             Menu = BuildMenu(initialProfiles, runningProfileIds),
             IsVisible = true
         };
@@ -94,7 +94,7 @@ public sealed class TrayIconService : IDisposable
             var runningCount = runningProfileIds.Count;
             _trayIcon.ToolTipText = runningCount > 0
                 ? $"MuGenAI Launcher ({runningCount} active)"
-                : "MuGenAI Launcher - Multi-Account Muse, Gemini & ChatGPT";
+                : "MuGenAI Launcher - Multi-Account Muse, Gemini, ChatGPT & Grok";
         }
         catch (Exception ex)
         {

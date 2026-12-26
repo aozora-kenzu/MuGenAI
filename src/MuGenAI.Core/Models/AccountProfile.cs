@@ -8,6 +8,7 @@ public static class ProfileColorPalette
     public const string DefaultMuseColor = "#58a6ff";
     public const string DefaultGeminiColor = "#a371f7";
     public const string DefaultChatGptColor = "#3fb950";
+    public const string DefaultGrokColor = "#d29922";
 
     public static IReadOnlyList<string> Swatches { get; } =
     [
@@ -25,6 +26,7 @@ public static class ProfileColorPalette
     {
         ServiceId.Gemini => DefaultGeminiColor,
         ServiceId.ChatGpt => DefaultChatGptColor,
+        ServiceId.Grok => DefaultGrokColor,
         _ => DefaultMuseColor
     };
 
@@ -55,7 +57,7 @@ public static class ProfileColorPalette
     }
 }
 
-// Metadata persisten untuk profil akun Muse, Gemini, atau ChatGPT terisolasi di bawah data/profiles/<FolderName>.
+// Metadata persisten untuk profil akun Muse, Gemini, ChatGPT, atau Grok terisolasi di bawah data/profiles/<FolderName>.
 public sealed class AccountProfile
 {
     public string Id { get; set; } = string.Empty;

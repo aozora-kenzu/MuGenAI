@@ -146,6 +146,59 @@ public sealed class Stage2PolicyAndDownloadTests : IDisposable
     }
 
     [Fact]
+    public void ServicePolicyHelper_SupportsGrokEmailAndGoogleLoginOnly()
+    {
+        var grokHome = new Uri(ServiceCatalog.Grok.HomeUrl);
+        var grokWww = new UriBuilder("https", "www.grok.com", 443, "/").Uri;
+        var grokAuthSub = new UriBuilder("https", "auth.grok.com", 443, "/login").Uri;
+        var grokOtherSub = new UriBuilder("https", "foo.grok.com", 443, "/").Uri;
+        var xAiEmailAuth = new UriBuilder("https", "accounts.x.ai", 443, "/sign-in").Uri;
+        var xAiAuthGateway = new UriBuilder("https", "auth.x.ai", 443, "/oauth/callback").Uri;
+        var spaceXSiAccounts = new UriBuilder("https", "accounts.spacexsi.com", 443, "/sign-in").Uri;
+        var googleAuth = new UriBuilder("https", "accounts.google.com", 443, "/o/oauth2/v2/auth").Uri;
+        var googleRegionalAuth = new UriBuilder("https", "accounts.google.co.id", 443, "/o/oauth2/v2/auth").Uri;
+        var googleSetSid = new UriBuilder("https", "www.google.com", 443, "/accounts/SetSID").Uri;
+        var googlePostSignIn = new UriBuilder("https", "myaccount.google.com", 443, "/", "?utm_source=sign_in_no_continue").Uri;
+
+        // External / unsupported IdP (X, Apple, GitHub) / marketing links must fail-closed to default browser.
+        var xAiLegal = new UriBuilder("https", "x.ai", 443, "/legal/terms-of-service").Uri;
+        var xAiDocs = new UriBuilder("https", "docs.x.ai", 443, "/").Uri;
+        var xLogin = new UriBuilder("https", "x.com", 443, "/i/flow/login").Uri;
+        var twitterOAuth = new UriBuilder("https", "api.twitter.com", 443, "/oauth/authenticate").Uri;
+        var appleLogin = new UriBuilder("https", "appleid.apple.com", 443, "/auth/authorize").Uri;
+        var githubLogin = new UriBuilder("https", "github.com", 443, "/login/oauth/authorize").Uri;
+
+        Assert.True(ServicePolicyHelper.IsServiceHost(ServiceCatalog.Grok, grokHome));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, grokHome));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, grokAuthSub));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiEmailAuth));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiAuthGateway));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, spaceXSiAccounts));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, googleAuth));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, googleRegionalAuth));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, googleSetSid));
+
+        Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, xAiEmailAuth));
+        Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, spaceXSiAccounts));
+        Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, googleAuth));
+        Assert.True(ServicePolicyHelper.ShouldRedirectPostSignInToHome(ServiceCatalog.Grok, googlePostSignIn));
+
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiLegal));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiDocs));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xLogin));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, twitterOAuth));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, appleLogin));
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, githubLogin));
+
+        // Media permissions remain exact-host only (grok.com & www.grok.com).
+        Assert.True(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokHome));
+        Assert.True(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokWww));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokOtherSub));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, xAiEmailAuth));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, googleAuth));
+    }
+
+    [Fact]
     public void ServicePolicyHelper_AllowsOnlySafeExternalUriSchemes()
     {
         Assert.True(ServicePolicyHelper.IsAllowedExternalUriScheme(new Uri("mailto:aozora@botsec.dev")));

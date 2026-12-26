@@ -13,9 +13,11 @@ public sealed class ProfileStore
     public const string DefaultMuseProfileId = "muse-default";
     public const string DefaultGeminiProfileId = "gemini-default";
     public const string DefaultChatGptProfileId = "chatgpt-default";
+    public const string DefaultGrokProfileId = "grok-default";
     public const string DefaultMuseFolderName = "muse";
     public const string DefaultGeminiFolderName = "gemini";
     public const string DefaultChatGptFolderName = "chatgpt";
+    public const string DefaultGrokFolderName = "grok";
     public const int MaxProfileNameLength = 48;
 
     private static readonly int[] DeleteRetryDelaysMs = [100, 150, 250, 350, 500];
@@ -506,6 +508,7 @@ public sealed class ProfileStore
         var museZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.Muse) ?? 1.0);
         var geminiZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.Gemini) ?? 1.0);
         var chatGptZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.ChatGpt) ?? 1.0);
+        var grokZoom = ClampZoom(legacySettings?.GetZoom(ServiceId.Grok) ?? 1.0);
 
         return
         [
@@ -539,6 +542,17 @@ public sealed class ProfileStore
                 FolderName = DefaultChatGptFolderName,
                 AccentColor = ProfileColorPalette.DefaultChatGptColor,
                 ZoomFactor = chatGptZoom,
+                IsDefault = true,
+                CreatedUtc = now
+            },
+            new AccountProfile
+            {
+                Id = DefaultGrokProfileId,
+                Name = "Default",
+                ServiceId = ServiceId.Grok,
+                FolderName = DefaultGrokFolderName,
+                AccentColor = ProfileColorPalette.DefaultGrokColor,
+                ZoomFactor = grokZoom,
                 IsDefault = true,
                 CreatedUtc = now
             }

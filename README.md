@@ -2,9 +2,9 @@
 
 <img src="Assets/appicon.png" alt="MuGenAI Logo" width="96" height="96" />
 
-<h1>MuGenAI v1 (v1.1.3)</h1>
+<h1>MuGenAI v1 (v1.1.4)</h1>
 
-<p><strong>Portable Multi-Account Launcher &amp; Windows Desktop Client for Muse, Gemini &amp; ChatGPT</strong><br />
+<p><strong>Portable Multi-Account Launcher &amp; Windows Desktop Client for Muse, Gemini, ChatGPT &amp; Grok</strong><br />
 Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>WebView2</strong> &middot; Styled with Zed-Inspired GitHub Dark UI &amp; IoskeleyMono</p>
 
 <p>
@@ -37,13 +37,13 @@ Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>
 ---
 
 > [!IMPORTANT]
-> **Unofficial Application Disclaimer:** **MuGenAI** is an **unofficial**, independent, open-source third-party desktop wrapper and multi-account launcher. It is **not affiliated with, endorsed by, sponsored by, or officially connected to Muse AI (`muse.ai`), Meta Platforms, Inc., Gemini (`gemini.google.com`), Google LLC, ChatGPT (`chatgpt.com`), or OpenAI.** All product names, logos, and trademarks (`Muse`, `Muse AI`, `Meta`, `Gemini`, `Google`, `ChatGPT`, `OpenAI`) belong to their respective owners.
+> **Unofficial Application Disclaimer:** **MuGenAI** is an **unofficial**, independent, open-source third-party desktop wrapper and multi-account launcher. It is **not affiliated with, endorsed by, sponsored by, or officially connected to Muse AI (`muse.ai`), Meta Platforms, Inc., Gemini (`gemini.google.com`), Google LLC, ChatGPT (`chatgpt.com`), OpenAI, Grok (`grok.com`), or xAI.** All product names, logos, and trademarks (`Muse`, `Muse AI`, `Meta`, `Gemini`, `Google`, `ChatGPT`, `OpenAI`, `Grok`, `xAI`) belong to their respective owners.
 
 ## Overview
 
-**MuGenAI** is a portable, single-file Windows multi-account Launcher and desktop client for `muse.ai`, [Gemini](https://gemini.google.com), and [ChatGPT](https://chatgpt.com), built with **.NET 10**, **Avalonia UI 12**, and **Microsoft Edge WebView2**.
+**MuGenAI** is a portable, single-file Windows multi-account Launcher and desktop client for `muse.ai`, [Gemini](https://gemini.google.com), [ChatGPT](https://chatgpt.com), and [Grok](https://grok.com), built with **.NET 10**, **Avalonia UI 12**, and **Microsoft Edge WebView2**.
 
-Create and run unlimited isolated **Muse**, **Gemini**, and **ChatGPT** accounts simultaneously — each backed by its own `CoreWebView2Environment` folder under `data/profiles/<id>/`. Open accounts in independent windows, pair any two accounts side by side in **Split Workspace** (`Muse + Gemini`, `ChatGPT + Gemini`, `ChatGPT + Muse`, or two accounts of the same service), reorder account cards via mouse drag-and-drop, and keep smooth thinking/streaming animations even when Windows *Animation effects* is turned Off via built-in CDP emulation.
+Create and run unlimited isolated **Muse**, **Gemini**, **ChatGPT**, and **Grok** accounts simultaneously — each backed by its own `CoreWebView2Environment` folder under `data/profiles/<id>/`. Open accounts in independent windows, pair any two accounts side by side in **Split Workspace** (`Muse + Gemini`, `ChatGPT + Gemini`, `Grok + ChatGPT`, `Grok + Gemini`, or two accounts of the same service), reorder account cards via mouse drag-and-drop, and keep smooth thinking/streaming animations even when Windows *Animation effects* is turned Off via built-in CDP emulation.
 
 Upgrading from `v1.0.x` is automatic: existing `data/profiles/muse` and `data/profiles/gemini` folders and zoom preferences are migrated into `data/profiles.json` on first launch without losing active logins.
 
@@ -61,18 +61,18 @@ All application settings, profile metadata, browser profiles, downloads, updates
 
 ## Highlights
 
-- **Built-in Multi-Account Launcher (`MuGenAI Launcher`)** — Manage unlimited isolated **Muse**, **Gemini**, and **ChatGPT** accounts from a single executable: add accounts (`+ Add Account`, quick-add `+ Muse` / `+ Gemini` / `+ ChatGPT`), customize names and accent badge colors, drag and drop account cards vertically to reorder them (persisted in `data/profiles.json`), filter by `All` / `Muse` / `Gemini` / `ChatGPT`, inspect live `Running` / `Idle` status, clear individual sessions, or delete idle profiles cleanly (with deferred cleanup if WebView2 locks files).
-- **Multi-Window Isolation, Separate Taskbar Icons & Free-Form Split Workspace** — Launch multiple accounts simultaneously in independent windows with distinct Windows Taskbar buttons (`AppUserModelID`) and dynamically rendered original **Muse / Gemini / ChatGPT** logos inside a thin circular badge-colored ring on a transparent background (while the Launcher keeps the main app icon), or pair any two distinct accounts side by side in a single **Split Workspace** window. Includes automatic `v1.0.x` profile migration, per-account zoom persistence, and an optional **Open last workspace on startup** toggle.
+- **Built-in Multi-Account Launcher (`MuGenAI Launcher`)** — Manage unlimited isolated **Muse**, **Gemini**, **ChatGPT**, and **Grok** accounts from a single executable: add accounts (`+ Add Account`, quick-add `+ Muse` / `+ Gemini` / `+ ChatGPT` / `+ Grok`), customize names and accent badge colors, drag and drop account cards vertically to reorder them (persisted in `data/profiles.json`), filter by `All` / `Muse` / `Gemini` / `ChatGPT` / `Grok`, inspect live `Running` / `Idle` status, clear individual sessions, or delete idle profiles cleanly (with deferred cleanup if WebView2 locks files).
+- **Multi-Window Isolation, Separate Taskbar Icons & Free-Form Split Workspace** — Launch multiple accounts simultaneously in independent windows with distinct Windows Taskbar buttons (`AppUserModelID`) and dynamically rendered original **Muse / Gemini / ChatGPT / Grok** logos inside a thin circular badge-colored ring on a transparent background (while the Launcher keeps the main app icon), or pair any two distinct accounts side by side in a single **Split Workspace** window. Includes automatic `v1.0.x` profile migration, per-account zoom persistence, and an optional **Open last workspace on startup** toggle.
 - **Force Smooth Animations & WebView2 Performance Tuning** — Built-in **WebView2 Performance** controls in the **About** modal: instant **Force smooth animations (override Windows Off)** via CDP `Emulation.setEmulatedMedia` (`prefers-reduced-motion: no-preference`, enabled by default), instant **Reduced motion**, **Sleep inactive tab** (`TrySuspendAsync`), plus startup flags (`--disable-gpu-vsync`, `--enable-gpu-rasterization` + `--enable-zero-copy`, `--disable-direct-composition`), Windows EcoQoS mitigation, and zero foreground DOM polling overhead.
-- **Isolated Profiles & Fail-Closed Security** — Dedicated WebView2 user-data folders with strict path-traversal guards, in-app `AuthPopupWindow` for Muse, Google, and ChatGPT (Email + Google) OAuth flows (with regional Google cookie-propagation routes and automatic return to Gemini after `sign_in_no_continue`), explicit session-only confirmation modal for camera/microphone on exact service hosts, fail-closed URI scheme filtering (`mailto:`/`tel:` only), and default-browser routing for external links.
-- **Profile-Aware System Tray, Per-Window Alerts & Dynamic Windows Toasts** — Dynamic system tray menu listing all accounts and their live running state, per-window background audio alerts (`Assets/mixkit-positive-notification-951.wav`, triggering even when you switch to another MuGenAI account window or Launcher) paired with clickable **Windows Toast Notifications** labeled by account (e.g., `Gemini · Work finished`, `ChatGPT · Work finished`) featuring each account's dynamic badge-ring logo that focus the exact profile window, plus single-instance CLI/IPC routing (`--launcher`, `--profile <id>`, `--split <id1>,<id2>`).
+- **Isolated Profiles & Fail-Closed Security** — Dedicated WebView2 user-data folders with strict path-traversal guards, in-app `AuthPopupWindow` for Muse, Google, ChatGPT (Email + Google), and Grok (Email xAI + Google) OAuth flows (with regional Google cookie-propagation routes and automatic return to Gemini after `sign_in_no_continue`), explicit session-only confirmation modal for camera/microphone on exact service hosts, fail-closed URI scheme filtering (`mailto:`/`tel:` only), and default-browser routing for external links.
+- **Profile-Aware System Tray, Per-Window Alerts & Dynamic Windows Toasts** — Dynamic system tray menu listing all accounts and their live running state, per-window background audio alerts (`Assets/mixkit-positive-notification-951.wav`, triggering even when you switch to another MuGenAI account window or Launcher) paired with clickable **Windows Toast Notifications** labeled by account (e.g., `Gemini · Work finished`, `ChatGPT · Work finished`, `Grok · Work finished`) featuring each account's dynamic badge-ring logo that focus the exact profile window, plus single-instance CLI/IPC routing (`--launcher`, `--profile <id>`, `--split <id1>,<id2>`).
 - **Resilient Runtime & Verified Self-Updater** — Automatic detection for missing Microsoft Edge WebView2 Runtime with an Evergreen Bootstrapper download & Retry card, crash-loop-safe process recovery, collapsible **Live Logs** drawer (`Ctrl+L`) with secret redaction, global hotkey (`Ctrl+Alt+M`), and fail-closed SHA-256 **Update & Restart** self-updater via `aozora-kenzu/MuGenAI` GitHub Releases.
 
 ## Supported Capabilities
 
-- **Multi-Account Isolation** — Unlimited **Muse**, **Gemini**, and **ChatGPT** accounts with dedicated `CoreWebView2Environment` directories under `data/profiles/<folder>/`, independent zoom factors, and automatic migration from `v1.0.x` layouts.
+- **Multi-Account Isolation** — Unlimited **Muse**, **Gemini**, **ChatGPT**, and **Grok** accounts with dedicated `CoreWebView2Environment` directories under `data/profiles/<folder>/`, independent zoom factors, and automatic migration from `v1.0.x` layouts.
 - **Window & Split Workspace Management** — Launch accounts in separate Taskbar-distinct windows (`AppUserModelID`) or pair any two distinct accounts side by side in **Split Workspace**.
-- **Security & Auth Handling** — In-app OAuth popup (`AuthPopupWindow`) with OpenAI Email + Google OAuth and Google cookie-propagation allowlists, exact-host session-only media permission prompts, fail-closed URI scheme filtering (`mailto:` / `tel:` only), and external link routing to the default Windows browser.
+- **Security & Auth Handling** — In-app OAuth popup (`AuthPopupWindow`) with OpenAI Email + Google, xAI Email + Google, and Google cookie-propagation allowlists, exact-host session-only media permission prompts, fail-closed URI scheme filtering (`mailto:` / `tel:` only), and external link routing to the default Windows browser.
 - **Notifications & Diagnostics** — Per-window background audio alerts and clickable Windows Toast notifications with dynamic badge-ring logos, collapsible **Live Logs** (`Ctrl+L`) with automatic token redaction, and crash-loop-safe `ProcessFailed` recovery.
 - **Self-Update & Portability** — Zero-registry, zero-`%AppData%` portable execution (`asInvoker`), Named Mutex + Named Pipe IPC single-instance lock, and fail-closed SHA-256 GitHub Releases self-updater with pre-install re-verification.
 
@@ -119,6 +119,7 @@ MuGenAI/
         |-- muse/                    # Default Muse account (migrated from v1.0.x)
         |-- gemini/                  # Default Gemini account (migrated from v1.0.x)
         |-- chatgpt/                 # Default ChatGPT account (fresh installs)
+        |-- grok/                    # Default Grok account (fresh installs)
         `-- gemini-work-a1b2c3/      # Additional isolated accounts (+ taskbar.ico)
 ```
 
@@ -155,7 +156,7 @@ MuGenAI/
 |   |-- MuGenAI.Core/               # PortablePaths, AccountProfile, ProfileStore, TaskbarIdentityHelper, LaunchArgumentParser, WebView2ArgumentsBuilder, UpdateService
 |   `-- MuGenAI.App/                # Avalonia 12 Launcher & WorkspaceWindow, AppShellCoordinator, ProfileIconGenerator, TaskbarIdentityService, WebView2Host, Tray/Toast/IPC
 |-- tests/
-|   `-- MuGenAI.Core.Tests/         # xUnit core test suite (39 tests)
+|   `-- MuGenAI.Core.Tests/         # xUnit core test suite (40 tests)
 |-- docs/
 |   `-- screenshots/
 `-- .github/
@@ -175,9 +176,9 @@ MuGenAI/
 
 ## Disclaimer
 
-**MuGenAI** is an **unofficial** third-party desktop client created by the community. It is **not an official product of, nor affiliated with, endorsed by, or sponsored by Muse AI (`muse.ai`), Meta Platforms, Inc., Gemini (`gemini.google.com`), Google LLC, ChatGPT (`chatgpt.com`), or OpenAI.**
+**MuGenAI** is an **unofficial** third-party desktop client created by the community. It is **not an official product of, nor affiliated with, endorsed by, or sponsored by Muse AI (`muse.ai`), Meta Platforms, Inc., Gemini (`gemini.google.com`), Google LLC, ChatGPT (`chatgpt.com`), OpenAI, Grok (`grok.com`), or xAI.**
 
-This application simply hosts the official web interfaces (`https://muse.ai`, `https://gemini.google.com`, and `https://chatgpt.com`) inside isolated local Microsoft Edge WebView2 profiles on your computer. All trademarks, logos, brand names, and web content belong to their respective owners (`Meta Platforms, Inc.` / `Muse AI`, `Google LLC` / `Gemini`, and `OpenAI` / `ChatGPT`).
+This application simply hosts the official web interfaces (`https://muse.ai`, `https://gemini.google.com`, `https://chatgpt.com`, and `https://grok.com`) inside isolated local Microsoft Edge WebView2 profiles on your computer. All trademarks, logos, brand names, and web content belong to their respective owners (`Meta Platforms, Inc.` / `Muse AI`, `Google LLC` / `Gemini`, `OpenAI` / `ChatGPT`, and `xAI` / `Grok`).
 
 ## License
 

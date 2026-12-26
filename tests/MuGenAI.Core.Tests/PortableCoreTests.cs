@@ -18,6 +18,7 @@ public sealed class PortableCoreTests : IDisposable
         Assert.True(Directory.Exists(paths.MuseProfileDirectory));
         Assert.True(Directory.Exists(paths.GeminiProfileDirectory));
         Assert.True(Directory.Exists(paths.ChatGptProfileDirectory));
+        Assert.True(Directory.Exists(paths.GrokProfileDirectory));
         Assert.True(Directory.Exists(paths.DownloadsDirectory));
         Assert.True(Directory.Exists(paths.LogsDirectory));
         Assert.True(Directory.Exists(paths.UpdatesDirectory));
@@ -55,8 +56,15 @@ public sealed class PortableCoreTests : IDisposable
         Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://auth.openai.com/log-in")));
         Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://auth0.openai.com/authorize")));
         Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://accounts.google.com/o/oauth2/v2/auth")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://grok.com/")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://accounts.x.ai/sign-in")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://auth.x.ai/oauth/authorize")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://accounts.spacexsi.com/sign-in")));
+        Assert.True(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://accounts.google.com/o/oauth2/v2/auth")));
         Assert.False(ServiceCatalog.IsAllowedAuthHost(ServiceId.Muse, new Uri("https://example.com")));
         Assert.False(ServiceCatalog.IsAllowedAuthHost(ServiceId.ChatGpt, new Uri("https://openai.com/policies")));
+        Assert.False(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://x.ai/legal/terms-of-service")));
+        Assert.False(ServiceCatalog.IsAllowedAuthHost(ServiceId.Grok, new Uri("https://x.com/i/flow/login")));
     }
 
     [Fact]

@@ -23,11 +23,13 @@ public sealed class AppSettings
     public double ZoomMuse { get; set; } = 1.0;
     public double ZoomGemini { get; set; } = 1.0;
     public double ZoomChatGpt { get; set; } = 1.0;
+    public double ZoomGrok { get; set; } = 1.0;
 
     public double GetZoom(ServiceId id) => id switch
     {
         ServiceId.Gemini => Math.Clamp(ZoomGemini, 0.5, 2.0),
         ServiceId.ChatGpt => Math.Clamp(ZoomChatGpt, 0.5, 2.0),
+        ServiceId.Grok => Math.Clamp(ZoomGrok, 0.5, 2.0),
         _ => Math.Clamp(ZoomMuse, 0.5, 2.0)
     };
 
@@ -41,6 +43,9 @@ public sealed class AppSettings
                 break;
             case ServiceId.ChatGpt:
                 ZoomChatGpt = clamped;
+                break;
+            case ServiceId.Grok:
+                ZoomGrok = clamped;
                 break;
             default:
                 ZoomMuse = clamped;

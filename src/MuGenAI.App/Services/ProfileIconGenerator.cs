@@ -8,12 +8,13 @@ using AvaloniaBitmap = Avalonia.Media.Imaging.Bitmap;
 namespace MuGenAI.App.Services;
 
 // Renders crisp per-profile and split-workspace taskbar icons:
-// Original Muse / Gemini / ChatGPT brand logo centered inside a thin circular badge-colored ring on a transparent background.
+// Original Muse / Gemini / ChatGPT / Grok brand logo centered inside a thin circular badge-colored ring on a transparent background.
 public static class ProfileIconGenerator
 {
     private static readonly int[] IcoSizes = [16, 24, 32, 48, 64];
     private static readonly Color MuseBrandBlue = Color.FromArgb(255, 88, 166, 255);     // #58a6ff
     private static readonly Color ChatGptBrandGreen = Color.FromArgb(255, 16, 163, 127); // #10a37f
+    private static readonly Color GrokBrandWhite = Color.FromArgb(255, 230, 237, 243);   // #e6edf3
 
     public static WindowIcon CreateWindowIcon(AccountProfile primary, AccountProfile? secondary = null)
     {
@@ -128,7 +129,12 @@ public static class ProfileIconGenerator
             using (var ringPen = new Pen(badgeColor, ringThickness))
                 g.DrawEllipse(ringPen, ringRect);
 
-            var scale = primary.ServiceId == ServiceId.Gemini ? 0.82f : 0.78f;
+            var scale = primary.ServiceId switch
+            {
+                ServiceId.Gemini => 0.82f,
+                ServiceId.Grok => 0.68f,
+                _ => 0.78f
+            };
             var glyphSize = innerDiameter * scale;
             var glyphBox = new RectangleF(
                 centerX - (glyphSize / 2f),
@@ -180,6 +186,9 @@ public static class ProfileIconGenerator
                 break;
             case ServiceId.ChatGpt:
                 DrawOriginalChatGptLogo(g, box);
+                break;
+            case ServiceId.Grok:
+                DrawOriginalGrokLogo(g, box);
                 break;
             default:
                 DrawOriginalMuseLogo(g, box);
@@ -322,6 +331,145 @@ public static class ProfileIconGenerator
             g.RotateTransform(60f);
         }
         g.Restore(state);
+    }
+
+    // Reproduces Assets/Icons/grok.svg (xAI Grok orbital-slash emblem in crisp white #e6edf3 with subtle dark outline for light/dark taskbar legibility).
+    private static void DrawOriginalGrokLogo(Graphics g, RectangleF box)
+    {
+        using var path = BuildGrokPath(box);
+        var outlineWidth = Math.Max(0.75f, Math.Min(box.Width, box.Height) * 0.032f);
+        using (var outlinePen = new Pen(Color.FromArgb(165, 13, 17, 23), outlineWidth) { LineJoin = LineJoin.Round })
+            g.DrawPath(outlinePen, path);
+
+        using var brush = new SolidBrush(GrokBrandWhite);
+        g.FillPath(brush, path);
+    }
+
+    private static GraphicsPath BuildGrokPath(RectangleF box)
+    {
+        var scale = Math.Min(box.Width, box.Height) / 24f;
+        var ox = box.X + ((box.Width - (24f * scale)) / 2f);
+        var oy = box.Y + ((box.Height - (24f * scale)) / 2f);
+        PointF P(float x, float y) => new(ox + (x * scale), oy + (y * scale));
+
+        var path = new GraphicsPath(FillMode.Alternate);
+
+        // Subpath 1: Lower-right orbital crescent & upper-right slash spear
+        path.StartFigure();
+        var cx = 9.27f;
+        var cy = 15.29f;
+        AddRelLine(path, P, ref cx, ref cy, 7.978f, -5.897f);
+        AddRelCubic(path, P, ref cx, ref cy, 0.391f, -0.29f, 0.95f, -0.177f, 1.137f, 0.272f);
+        AddRelCubic(path, P, ref cx, ref cy, 0.98f, 2.369f, 0.542f, 5.215f, -1.41f, 7.169f);
+        AddRelCubic(path, P, ref cx, ref cy, -1.951f, 1.954f, -4.667f, 2.382f, -7.149f, 1.406f);
+        AddRelLine(path, P, ref cx, ref cy, -2.711f, 1.257f);
+        AddRelCubic(path, P, ref cx, ref cy, 3.889f, 2.661f, 8.611f, 2.003f, 11.562f, -0.953f);
+        AddRelCubic(path, P, ref cx, ref cy, 2.341f, -2.344f, 3.066f, -5.539f, 2.388f, -8.42f);
+        AddRelLine(path, P, ref cx, ref cy, 0.006f, 0.007f);
+        AddRelCubic(path, P, ref cx, ref cy, -0.983f, -4.232f, 0.242f, -5.924f, 2.75f, -9.383f);
+        AddRelCubic(path, P, ref cx, ref cy, 0.06f, -0.082f, 0.12f, -0.164f, 0.179f, -0.248f);
+        AddRelLine(path, P, ref cx, ref cy, -3.301f, 3.305f);
+        AddRelLine(path, P, ref cx, ref cy, 0f, -0.01f);
+        path.AddLine(P(cx, cy), P(9.267f, 15.292f));
+        path.CloseFigure();
+
+        // Subpath 2: Upper-left orbital arc & lower-left tail
+        path.StartFigure();
+        cx = 7.623f;
+        cy = 16.723f;
+        AddRelCubic(path, P, ref cx, ref cy, -2.792f, -2.67f, -2.31f, -6.801f, 0.071f, -9.184f);
+        AddRelCubic(path, P, ref cx, ref cy, 1.761f, -1.763f, 4.647f, -2.483f, 7.166f, -1.425f);
+        AddRelLine(path, P, ref cx, ref cy, 2.705f, -1.25f);
+        AddCircularSvgArc(path, ox, oy, scale, ref cx, ref cy, 7.808f, cx - 1.829f, cy - 1f, largeArc: false, sweep: false);
+        AddCircularSvgArc(path, ox, oy, scale, ref cx, ref cy, 8.975f, 5.984f, 5.83f, largeArc: false, sweep: false);
+        AddRelCubic(path, P, ref cx, ref cy, -2.533f, 2.536f, -3.33f, 6.436f, -1.962f, 9.764f);
+        AddRelCubic(path, P, ref cx, ref cy, 1.022f, 2.487f, -0.653f, 4.246f, -2.34f, 6.022f);
+        AddRelCubic(path, P, ref cx, ref cy, -0.599f, 0.63f, -1.199f, 1.259f, -1.682f, 1.925f);
+        AddRelLine(path, P, ref cx, ref cy, 7.62f, -6.815f);
+        path.CloseFigure();
+
+        return path;
+    }
+
+    private static void AddRelLine(GraphicsPath path, Func<float, float, PointF> map, ref float x, ref float y, float dx, float dy)
+    {
+        var nx = x + dx;
+        var ny = y + dy;
+        path.AddLine(map(x, y), map(nx, ny));
+        x = nx;
+        y = ny;
+    }
+
+    private static void AddRelCubic(
+        GraphicsPath path,
+        Func<float, float, PointF> map,
+        ref float x,
+        ref float y,
+        float dx1,
+        float dy1,
+        float dx2,
+        float dy2,
+        float dx,
+        float dy)
+    {
+        var nx = x + dx;
+        var ny = y + dy;
+        path.AddBezier(
+            map(x, y),
+            map(x + dx1, y + dy1),
+            map(x + dx2, y + dy2),
+            map(nx, ny));
+        x = nx;
+        y = ny;
+    }
+
+    // Converts a circular SVG arc (rx == ry == radius, rotation == 0) to GDI+ AddArc using SVG 1.1 F.6.5 endpoint-to-center parameterization.
+    private static void AddCircularSvgArc(
+        GraphicsPath path,
+        float ox,
+        float oy,
+        float scale,
+        ref float x1,
+        ref float y1,
+        float radius,
+        float x2,
+        float y2,
+        bool largeArc,
+        bool sweep)
+    {
+        var dx = (x1 - x2) / 2.0;
+        var dy = (y1 - y2) / 2.0;
+        var d2 = (dx * dx) + (dy * dy);
+        if (d2 < 1e-9)
+        {
+            x1 = x2;
+            y1 = y2;
+            return;
+        }
+
+        var r = Math.Max(Math.Abs((double)radius), Math.Sqrt(d2));
+        var factor = Math.Sqrt(Math.Max(0.0, ((r * r) - d2) / d2));
+        if (largeArc == sweep)
+            factor = -factor;
+
+        var cx = (factor * dy) + ((x1 + x2) / 2.0);
+        var cy = (-factor * dx) + ((y1 + y2) / 2.0);
+
+        var startDeg = Math.Atan2(y1 - cy, x1 - cx) * (180.0 / Math.PI);
+        var endDeg = Math.Atan2(y2 - cy, x2 - cx) * (180.0 / Math.PI);
+        var sweepDeg = endDeg - startDeg;
+        if (sweep && sweepDeg < 0)
+            sweepDeg += 360.0;
+        else if (!sweep && sweepDeg > 0)
+            sweepDeg -= 360.0;
+
+        var rectX = ox + (float)((cx - r) * scale);
+        var rectY = oy + (float)((cy - r) * scale);
+        var diam = (float)(2.0 * r * scale);
+        path.AddArc(rectX, rectY, diam, diam, (float)startDeg, (float)sweepDeg);
+
+        x1 = x2;
+        y1 = y2;
     }
 
     private static GraphicsPath BuildGeminiPath(RectangleF box)

@@ -16,6 +16,7 @@ public sealed class PortablePaths
         MuseProfileDirectory = Path.Combine(ProfilesDirectory, "muse");
         GeminiProfileDirectory = Path.Combine(ProfilesDirectory, "gemini");
         ChatGptProfileDirectory = Path.Combine(ProfilesDirectory, "chatgpt");
+        GrokProfileDirectory = Path.Combine(ProfilesDirectory, "grok");
         DownloadsDirectory = Path.Combine(DataDirectory, "downloads");
         LogsDirectory = Path.Combine(DataDirectory, "logs");
         UpdatesDirectory = Path.Combine(DataDirectory, "updates");
@@ -30,6 +31,7 @@ public sealed class PortablePaths
     public string MuseProfileDirectory { get; }
     public string GeminiProfileDirectory { get; }
     public string ChatGptProfileDirectory { get; }
+    public string GrokProfileDirectory { get; }
     public string DownloadsDirectory { get; }
     public string LogsDirectory { get; }
     public string UpdatesDirectory { get; }
@@ -87,6 +89,7 @@ public sealed class PortablePaths
             Directory.CreateDirectory(MuseProfileDirectory);
             Directory.CreateDirectory(GeminiProfileDirectory);
             Directory.CreateDirectory(ChatGptProfileDirectory);
+            Directory.CreateDirectory(GrokProfileDirectory);
         }
         Directory.CreateDirectory(DownloadsDirectory);
         Directory.CreateDirectory(LogsDirectory);

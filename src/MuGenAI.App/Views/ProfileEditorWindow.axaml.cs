@@ -13,7 +13,7 @@ public sealed record ProfileEditorResult(
     string Name,
     string AccentColor);
 
-// Modal dialog untuk menambahkan profil akun Muse/Gemini/ChatGPT baru atau mengedit nama & warna badge profil yang ada.
+// Modal dialog untuk menambahkan profil akun Muse/Gemini/ChatGPT/Grok baru atau mengedit nama & warna badge profil yang ada.
 public sealed partial class ProfileEditorWindow : Window
 {
     private readonly bool _isEditMode;
@@ -47,6 +47,7 @@ public sealed partial class ProfileEditorWindow : Window
             MuseServiceButton.IsEnabled = false;
             GeminiServiceButton.IsEnabled = false;
             ChatGptServiceButton.IsEnabled = false;
+            GrokServiceButton.IsEnabled = false;
         }
         else
         {
@@ -123,12 +124,15 @@ public sealed partial class ProfileEditorWindow : Window
         var isMuse = _selectedService == ServiceId.Muse;
         var isGemini = _selectedService == ServiceId.Gemini;
         var isChatGpt = _selectedService == ServiceId.ChatGpt;
+        var isGrok = _selectedService == ServiceId.Grok;
         MuseServiceButton.Background = isMuse ? activeBg : inactiveBg;
         MuseServiceButton.BorderBrush = isMuse ? activeBorder : inactiveBorder;
         GeminiServiceButton.Background = isGemini ? activeBg : inactiveBg;
         GeminiServiceButton.BorderBrush = isGemini ? activeBorder : inactiveBorder;
         ChatGptServiceButton.Background = isChatGpt ? activeBg : inactiveBg;
         ChatGptServiceButton.BorderBrush = isChatGpt ? activeBorder : inactiveBorder;
+        GrokServiceButton.Background = isGrok ? activeBg : inactiveBg;
+        GrokServiceButton.BorderBrush = isGrok ? activeBorder : inactiveBorder;
     }
 
     private void UpdateColorSelectionVisuals()
@@ -180,6 +184,18 @@ public sealed partial class ProfileEditorWindow : Window
         _selectedService = ServiceId.ChatGpt;
         if (!_userPickedColor)
             _selectedColor = ProfileColorPalette.GetDefaultColor(ServiceId.ChatGpt);
+        UpdateServiceSelectionVisuals();
+        UpdateColorSelectionVisuals();
+    }
+
+    private void OnSelectGrokClick(object? sender, RoutedEventArgs e)
+    {
+        if (_isEditMode)
+            return;
+
+        _selectedService = ServiceId.Grok;
+        if (!_userPickedColor)
+            _selectedColor = ProfileColorPalette.GetDefaultColor(ServiceId.Grok);
         UpdateServiceSelectionVisuals();
         UpdateColorSelectionVisuals();
     }

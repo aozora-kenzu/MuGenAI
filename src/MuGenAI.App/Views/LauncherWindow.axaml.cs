@@ -129,6 +129,7 @@ public sealed partial class LauncherWindow : Window
         FilterMuseButton.Classes.Set("active", _vm.IsFilterMuse);
         FilterGeminiButton.Classes.Set("active", _vm.IsFilterGemini);
         FilterChatGptButton.Classes.Set("active", _vm.IsFilterChatGpt);
+        FilterGrokButton.Classes.Set("active", _vm.IsFilterGrok);
     }
 
     private void ToggleLiveLogs()
@@ -161,12 +162,19 @@ public sealed partial class LauncherWindow : Window
         UpdateFilterButtonVisuals();
     }
 
+    private void OnFilterGrokClick(object? sender, RoutedEventArgs e)
+    {
+        _vm.FilterMode = ProfileFilterMode.Grok;
+        UpdateFilterButtonVisuals();
+    }
+
     private async void OnAddProfileClick(object? sender, RoutedEventArgs e)
     {
         var defaultService = _vm.FilterMode switch
         {
             ProfileFilterMode.Muse => ServiceId.Muse,
             ProfileFilterMode.ChatGpt => ServiceId.ChatGpt,
+            ProfileFilterMode.Grok => ServiceId.Grok,
             _ => ServiceId.Gemini
         };
         await ShowAddProfileDialogAsync(defaultService);
@@ -180,6 +188,9 @@ public sealed partial class LauncherWindow : Window
 
     private async void OnQuickAddChatGptClick(object? sender, RoutedEventArgs e) =>
         await ShowAddProfileDialogAsync(ServiceId.ChatGpt);
+
+    private async void OnQuickAddGrokClick(object? sender, RoutedEventArgs e) =>
+        await ShowAddProfileDialogAsync(ServiceId.Grok);
 
     private async Task ShowAddProfileDialogAsync(ServiceId defaultService)
     {

@@ -4,7 +4,8 @@ public enum ServiceId
 {
     Muse,
     Gemini,
-    ChatGpt
+    ChatGpt,
+    Grok
 }
 
 public sealed record ServiceDefinition(
@@ -44,13 +45,27 @@ public static class ServiceCatalog
             "accounts.google.com"
         ]);
 
-    public static IReadOnlyList<ServiceDefinition> All { get; } = [Muse, Gemini, ChatGpt];
+    public static ServiceDefinition Grok { get; } = new(
+        ServiceId.Grok,
+        "Grok",
+        "https://grok.com",
+        "grok",
+        [
+            "grok.com",
+            "accounts.x.ai",
+            "auth.x.ai",
+            "accounts.spacexsi.com",
+            "accounts.google.com"
+        ]);
+
+    public static IReadOnlyList<ServiceDefinition> All { get; } = [Muse, Gemini, ChatGpt, Grok];
 
     public static ServiceDefinition Get(ServiceId id) => id switch
     {
         ServiceId.Muse => Muse,
         ServiceId.Gemini => Gemini,
         ServiceId.ChatGpt => ChatGpt,
+        ServiceId.Grok => Grok,
         _ => Muse
     };
 
