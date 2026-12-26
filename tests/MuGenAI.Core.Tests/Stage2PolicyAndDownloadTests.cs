@@ -152,15 +152,19 @@ public sealed class Stage2PolicyAndDownloadTests : IDisposable
         var grokWww = new UriBuilder("https", "www.grok.com", 443, "/").Uri;
         var grokAuthSub = new UriBuilder("https", "auth.grok.com", 443, "/login").Uri;
         var grokOtherSub = new UriBuilder("https", "foo.grok.com", 443, "/").Uri;
+        var grokUserContentAuth = new UriBuilder("https", "auth.grokusercontent.com", 443, "/sign-in").Uri;
         var xAiEmailAuth = new UriBuilder("https", "accounts.x.ai", 443, "/sign-in").Uri;
         var xAiAuthGateway = new UriBuilder("https", "auth.x.ai", 443, "/oauth/callback").Uri;
+        var xAiLogin = new UriBuilder("https", "login.x.ai", 443, "/").Uri;
         var spaceXSiAccounts = new UriBuilder("https", "accounts.spacexsi.com", 443, "/sign-in").Uri;
+        var spaceXSiAuth = new UriBuilder("https", "auth.spacexsi.com", 443, "/callback").Uri;
         var googleAuth = new UriBuilder("https", "accounts.google.com", 443, "/o/oauth2/v2/auth").Uri;
         var googleRegionalAuth = new UriBuilder("https", "accounts.google.co.id", 443, "/o/oauth2/v2/auth").Uri;
         var googleSetSid = new UriBuilder("https", "www.google.com", 443, "/accounts/SetSID").Uri;
         var googlePostSignIn = new UriBuilder("https", "myaccount.google.com", 443, "/", "?utm_source=sign_in_no_continue").Uri;
 
-        // External / unsupported IdP (X, Apple, GitHub) / marketing links must fail-closed to default browser.
+        // External / unsupported IdP (X, Apple, GitHub) / non-auth UGC / marketing links must fail-closed to default browser.
+        var grokUserContentAssets = new UriBuilder("https", "assets.grokusercontent.com", 443, "/image.png").Uri;
         var xAiLegal = new UriBuilder("https", "x.ai", 443, "/legal/terms-of-service").Uri;
         var xAiDocs = new UriBuilder("https", "docs.x.ai", 443, "/").Uri;
         var xLogin = new UriBuilder("https", "x.com", 443, "/i/flow/login").Uri;
@@ -171,18 +175,23 @@ public sealed class Stage2PolicyAndDownloadTests : IDisposable
         Assert.True(ServicePolicyHelper.IsServiceHost(ServiceCatalog.Grok, grokHome));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, grokHome));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, grokAuthSub));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, grokUserContentAuth));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiEmailAuth));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiAuthGateway));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiLogin));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, spaceXSiAccounts));
+        Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, spaceXSiAuth));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, googleAuth));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, googleRegionalAuth));
         Assert.False(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, googleSetSid));
 
+        Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, grokUserContentAuth));
         Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, xAiEmailAuth));
         Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, spaceXSiAccounts));
         Assert.True(ServicePolicyHelper.ShouldOpenInAuthPopup(ServiceCatalog.Grok, googleAuth));
         Assert.True(ServicePolicyHelper.ShouldRedirectPostSignInToHome(ServiceCatalog.Grok, googlePostSignIn));
 
+        Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, grokUserContentAssets));
         Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiLegal));
         Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xAiDocs));
         Assert.True(ServicePolicyHelper.ShouldOpenInExternalBrowser(ServiceCatalog.Grok, xLogin));
@@ -194,6 +203,7 @@ public sealed class Stage2PolicyAndDownloadTests : IDisposable
         Assert.True(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokHome));
         Assert.True(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokWww));
         Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokOtherSub));
+        Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, grokUserContentAuth));
         Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, xAiEmailAuth));
         Assert.False(ServicePolicyHelper.IsMediaPermissionAllowed(ServiceCatalog.Grok, googleAuth));
     }

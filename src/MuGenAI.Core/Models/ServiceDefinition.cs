@@ -52,9 +52,12 @@ public static class ServiceCatalog
         "grok",
         [
             "grok.com",
+            "auth.grokusercontent.com",
             "accounts.x.ai",
             "auth.x.ai",
+            "login.x.ai",
             "accounts.spacexsi.com",
+            "auth.spacexsi.com",
             "accounts.google.com"
         ]);
 

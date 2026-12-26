@@ -2,7 +2,7 @@
 
 <img src="Assets/appicon.png" alt="MuGenAI Logo" width="96" height="96" />
 
-<h1>MuGenAI v1 (v1.1.4)</h1>
+<h1>MuGenAI v1 (v1.1.5)</h1>
 
 <p><strong>Portable Multi-Account Launcher &amp; Windows Desktop Client for Muse, Gemini, ChatGPT &amp; Grok</strong><br />
 Built with <strong>.NET 10</strong> + <strong>Avalonia UI 12</strong> + <strong>WebView2</strong> &middot; Styled with Zed-Inspired GitHub Dark UI &amp; IoskeleyMono</p>
